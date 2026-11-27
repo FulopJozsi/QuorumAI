@@ -20,7 +20,7 @@ QuorumAI is een modulair, zelf-gehost multi-agent AI-orkestratiesysteem gebouwd 
 
 QuorumAI verandert één of meer LLM's in een team van AI-agents dat:
 
-- Vragen beantwoordt, nieuws voorleest en smart-home-apparaten bedient: geactiveerd via microfoon, Telegram, Matrix, Discord, Slack, Signal, WhatsApp, Viber of IRC.
+- Vragen beantwoordt, nieuws voorleest en smart-home-apparaten bedient: geactiveerd via microfoon of via tien chatplatforms (Telegram, Discord, Slack, Microsoft Teams, Google Chat, Matrix, WhatsApp, Viber, Signal, IRC), bediend door één bridge-container en in de GUI ingeschakeld.
 - Werk delegeert tussen gespecialiseerde rollen (CEO, ontwikkelaar, verkoop) en langetermijngeheugen bijhoudt tussen sessies via Qdrant vectorzoeken.
 - Autonoom taken uitvoert via een heartbeat-planner, menselijke goedkeuring vraagt wanneer nodig (HITL) en elke externe mogelijkheid als MCP-server (Model Context Protocol) beschikbaar stelt.
 
@@ -295,20 +295,35 @@ Voer op Linux / macOS uit met `sudo` om bestandseigendom te bewaren. Op Windows 
 
 ---
 
-## Bridges
+## Chatkanalen
 
-| Bridge | Transport | Compose-profiel |
+Alle chatplatforms draaien in één container (`bridge`), die samen met de orkestrator start. Je schakelt een platform in en vult de inloggegevens in via de GUI (**Instellingen → Kanalen**): geheimen worden versleuteld opgeslagen en nooit meer getoond, en bij het opslaan wordt alleen het gewijzigde platform herstart. Elk platform heeft dezelfde commando's (`/help`, `/new`, `/agent`, `/model`, `/approve`, `/reject`, `/status`, `/language`, `/link`, …; `!` in plaats van `/` waar het platform geen slash-commando's kent) en 33 interfacetalen.
+
+| Platform | Verbinding | Goedkeuring |
 |---|---|---|
-| Telegram | Bot API, async (python-telegram-bot) | `telegram` |
-| Matrix | matrix-nio, kamer-niveau | `matrix` |
-| Discord | discord.py, slash commands | `discord` |
-| IRC | irc3 asyncio, meerdere kanalen | `irc` |
-| WhatsApp | Meta Cloud API webhook | `whatsapp` |
-| Slack | slack-bolt Socket Mode | `slack` |
-| Signal | signal-cli REST API polling | `signal` |
-| Viber | FastAPI webhook, toetsenbordknoppen | `viber` |
+| Telegram | Bot API | knoppen |
+| Discord | discord.py, slash commands | knoppen |
+| Slack | Socket Mode | knoppen |
+| Microsoft Teams | Bot Framework, openbaar HTTPS-eindpunt | Adaptive Card-knoppen |
+| Google Chat | Cloud Pub/Sub pull, geen openbaar eindpunt | `!approve` / `!reject` |
+| Matrix | matrix-nio | `!approve` / `!reject` |
+| WhatsApp | Meta Cloud API webhook | knoppen |
+| Viber | REST-webhook | toetsenbord |
+| Signal | signal-cli REST API (zijcontainer, installermodule `signal-cli`) | `!approve` / `!reject` |
+| IRC | asyncio-client | `!approve` / `!reject` |
 
-Elke bridge biedt `/notify` (pushmeldingen van de orkestrator) en `/health` (liveness-controle), en ondersteunt toestemmingslijsten voor afzenders en kanalen. Telegram en de GUI ondersteunen ook de HITL `/approve`-stroom. Alle bridges ondersteunen het wisselen van taal per gebruiker via het commando `/language`; de voorkeur wordt opgeslagen in PostgreSQL en blijft behouden na herstart van containers.
+- **Chataccounts gekoppeld aan gebruikers.** Onder **Instellingen → Mijn kanalen** koppelt elke gebruiker zijn chataccounts met een eenmalige code (`/link 12345678`, 10 minuten geldig). Een gekoppeld account handelt met de rollen van zijn gebruiker, dus `allowed_roles` geldt ook in de chat, en zijn goedkeuringen worden onder de naam van de gebruiker vastgelegd in de AI Act-auditketen. Per platform bepaalt de beheerder of niet-gekoppelde accounts als gast (zonder rollen) mogen chatten of eerst moeten koppelen. IRC-nicks worden niet geverifieerd, dus IRC-accounts kunnen niet worden gekoppeld. Herinneringen die een account vóór het koppelen heeft verzameld, kunnen op dezelfde pagina worden overgenomen (met voorbeeldweergave; onomkeerbaar).
+- **Persoonlijke meldingen.** Elke gebruiker kiest welke gebeurtenissen (goedkeuringsverzoek, taak voltooid, taak mislukt, agentbericht) hem als privébericht bereiken en op welk gekoppeld platform, en kan stille uren instellen (dan komen alleen goedkeuringsverzoeken door). Privé-goedkeuringsverzoeken gaan naar Telegram, Discord, Slack en Teams, waar de knoppen de gesprekscontext meedragen.
+- **Bewerken.** Met de toolbron `chat-edit` kan een agent een eigen eerder bericht vervangen op Telegram, Discord, Slack, Matrix, Google Chat en Teams.
+- **Microsoft Teams** vereist een single-tenant Azure Bot (nieuwe multi-tenant bots kunnen sinds 31 juli 2025 niet meer worden geregistreerd) en een openbaar HTTPS-adres. De bridge publiceert hiervoor poort 5278; een reverse proxy stuurt het Teams-eindpunt ongewijzigd door, bijvoorbeeld met nginx:
+  ```nginx
+  location /teams/messages { proxy_pass http://127.0.0.1:5278; }
+  ```
+  Het messaging endpoint van de Azure Bot is dan `https://<jouw-adres>/teams/messages`. De GUI toont de stappen en downloadt het Teams-app-pakket (manifest en pictogrammen) met je App ID al ingevuld. Elk verzoek wordt gecontroleerd met de ondertekeningssleutels van het Bot Framework.
+- **Google Chat** heeft geen openbaar adres nodig: de Chat-app publiceert haar gebeurtenissen naar Cloud Pub/Sub en de bridge haalt ze op met een serviceaccount. De GUI toont de zes installatiestappen.
+- **Headless installatie** (Ansible, CI): zet vóór de eerste start `BRIDGES=telegram` (platforms gescheiden door komma's) en de sleutels van het platform in `.env` (namen in `.env.example`, sectie *Chat channels*); de orkestrator neemt ze eenmalig over in de GUI-instellingen. Of roep `PUT /bridges/<platform>` aan met het admintoken.
+
+De orkestrator bereikt de platforms op `http://bridge:5280/<platform>/notify`, uitsluitend met het servicetoken (`ORCHESTRATOR_API_KEY`); WhatsApp en Viber ontvangen hun webhooks op `/whatsapp/webhook` en `/viber/webhook` (gepubliceerde poorten 5273 en 5277).
 
 ---
 
@@ -385,7 +400,7 @@ docker network create quorum-net
 Stel profielen in `.env` in zodat gewoon `docker compose up -d` werkt:
 
 ```env
-COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,telegram,gui
+COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,gui
 ```
 
 Of geef ze expliciet op:
@@ -394,7 +409,7 @@ Of geef ze expliciet op:
 docker compose --profile orchestrator --profile memory --profile gui up -d
 ```
 
-Beschikbare profielen: `orchestrator`, `memory`, `mcp`, `postgres`, `telegram`, `ha`, `mic`, `gui`, `stt-tts`, `mcp-manager`, `playwright`, `joplin`, `auth`, `email`, `matrix`, `discord`, `irc`, `whatsapp`, `slack`, `signal`, `viber`, `graph`
+Beschikbare profielen: `orchestrator` (met de chatbridge), `memory`, `mcp`, `postgres`, `ha`, `mic`, `gui`, `stt-tts`, `mcp-manager`, `playwright`, `joplin`, `auth`, `email`, `graph`, `bridge` (alleen de chatbridge, bijv. op een satelliet), `signal` (de signal-cli-zijcontainer)
 
 ### Gegevensmap indeling
 
@@ -432,16 +447,9 @@ Kopieer `.env.example` naar `.env` en vul in wat u nodig heeft. Het bestand `.en
 | `OPENROUTER_API_KEY` |: | Vereist voor OpenRouter |
 | `OPENAI_API_KEY` |: | Vereist voor OpenAI |
 | `GOOGLE_API_KEY` |: | Vereist voor Google Gemini |
-| `TELEGRAM_BOT_TOKEN` |: | Vereist voor Telegram-bridge |
-| `TELEGRAM_CHAT_ID` |: | Telegram-chat-ID om berichten van te ontvangen |
-| `NOTIFY_TELEGRAM_CHAT_ID` |: | Chat-ID voor voltooiingsmeldingen van taken (gelijk aan `TELEGRAM_CHAT_ID` indien hetzelfde) |
-| `MATRIX_HOMESERVER` |: | Matrix-server-URL |
-| `MATRIX_ACCESS_TOKEN` |: | Matrix-bot-toegangstoken |
-| `DISCORD_BOT_TOKEN` |: | Vereist voor Discord-bridge |
-| `SLACK_BOT_TOKEN` |: | Vereist voor Slack-bridge |
-| `SLACK_APP_TOKEN` |: | Vereist voor Slack Socket Mode |
-| `SIGNAL_PHONE` |: | Telefoonnummer voor Signal-bridge |
-| `VIBER_AUTH_TOKEN` |: | Vereist voor Viber-bridge |
+| Sleutels van chatplatforms (`TELEGRAM_BOT_TOKEN`, `TEAMS_APP_ID`, …) |: | In te stellen in de GUI (Instellingen → Kanalen); in `.env` alleen voor een headless eerste start, samen met `BRIDGES` (zie *Chatkanalen*) |
+| `NOTIFY_TELEGRAM_CHAT_ID` |: | Chat-ID voor de directe Telegram-meldingen van de orkestrator (`notifications.yaml`), als die niet via de bridge gaan |
+| `TEAMS_PORT` | `5278` | Gepubliceerde poort van het Teams-eindpunt, achter je HTTPS-reverse-proxy |
 | `HA_URL` | `http://homeassistant:8123` | Home Assistant basis-URL |
 | `HA_TOKEN` |: | HA langlevendige toegangstoken |
 | `IMAP_HOST` |: | IMAP-server voor E-mail MCP |
@@ -453,7 +461,7 @@ Kopieer `.env.example` naar `.env` en vul in wat u nodig heeft. Het bestand `.en
 | `HU_TOOLS_PORT` | `4300` | Poort voor hu-tools MCP |
 | `WHISPER_URL` | `http://whisper-http:8000` | STT-service-URL |
 | `PIPER_URL` | `http://piper-http:5000` | TTS-service-URL |
-| `ORCHESTRATOR_API_KEY` |: | Automatisch gegenereerd door het installatieprogramma; service-naar-service-token voor bridges (vereist in `AUTH_MODE=local/sso`) |
+| `ORCHESTRATOR_API_KEY` |: | Automatisch gegenereerd door het installatieprogramma; service-naar-service-token tussen de orkestrator en de bridge (alleen hiermee haalt de bridge zijn GUI-configuratie op en accepteert hij meldingen) |
 | `CONVERSATION_API_KEY` |: | Automatisch gegenereerd door het installatieprogramma; beschermt het HA-eindpunt `/conversation` (leeg = open) |
 
 Agentconfiguratie: `orchestrator/agents.yaml`. Volledige documentatie: `.env.example`.

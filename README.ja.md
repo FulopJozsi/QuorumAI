@@ -20,7 +20,7 @@ QuorumAIは、LangGraph上に構築されたモジュール式のセルフホス
 
 QuorumAIは1つ以上のLLMをAIエージェントのチームに変換します。このチームは以下のことができます。
 
-- 質問への回答、ニュースの読み上げ、スマートホームデバイスの制御: マイク、Telegram、Matrix、Discord、Slack、Signal、WhatsApp、Viber、IRCから起動。
+- 質問への回答、ニュースの読み上げ、スマートホームデバイスの制御: マイク、または10のチャットプラットフォーム（Telegram、Discord、Slack、Microsoft Teams、Google Chat、Matrix、WhatsApp、Viber、Signal、IRC）から起動。チャットプラットフォームは1つのブリッジコンテナで動作し、GUIで有効化します。
 - 専門的な役割（CEO、開発者、営業）間で作業を委任し、Qdrantベクター検索を使用してセッション間で長期記憶を維持。
 - ハートビートスケジューラーによるタスクの自律実行、必要に応じた人間の承認要求（HITL）、すべての外部機能をMCP（Model Context Protocol）サーバーとして公開。
 
@@ -295,20 +295,35 @@ Linux / macOSでは`sudo`で実行してファイルの所有者を保持して�
 
 ---
 
-## ブリッジ
+## チャットチャネル
 
-| ブリッジ | トランスポート | Composeプロファイル |
+すべてのチャットプラットフォームは1つのコンテナ（`bridge`）で動作し、オーケストレーターと一緒に起動します。プラットフォームの有効化と認証情報の入力はGUI（**設定 → チャネル**）で行います。シークレットは暗号化して保存され、二度と表示されません。保存時には変更されたプラットフォームだけが再起動します。どのプラットフォームでも同じコマンド（`/help`、`/new`、`/agent`、`/model`、`/approve`、`/reject`、`/status`、`/language`、`/link`、…。スラッシュコマンドのないプラットフォームでは`/`の代わりに`!`）と33のUI言語が使えます。
+
+| プラットフォーム | 接続方式 | 承認 |
 |---|---|---|
-| Telegram | Bot API、async（python-telegram-bot） | `telegram` |
-| Matrix | matrix-nio、ルームレベル | `matrix` |
-| Discord | discord.py、スラッシュコマンド | `discord` |
-| IRC | irc3 asyncio、マルチチャンネル | `irc` |
-| WhatsApp | Meta Cloud API webhook | `whatsapp` |
-| Slack | slack-bolt Socket Mode | `slack` |
-| Signal | signal-cli REST API ポーリング | `signal` |
-| Viber | FastAPI webhook、キーボードボタン | `viber` |
+| Telegram | Bot API | ボタン |
+| Discord | discord.py、スラッシュコマンド | ボタン |
+| Slack | Socket Mode | ボタン |
+| Microsoft Teams | Bot Framework、公開HTTPSエンドポイント | Adaptive Cardのボタン |
+| Google Chat | Cloud Pub/Sub pull、公開エンドポイント不要 | `!approve` / `!reject` |
+| Matrix | matrix-nio | `!approve` / `!reject` |
+| WhatsApp | Meta Cloud API webhook | ボタン |
+| Viber | REST webhook | キーボード |
+| Signal | signal-cli REST API（サイドコンテナ、インストーラーモジュール`signal-cli`） | `!approve` / `!reject` |
+| IRC | asyncioクライアント | `!approve` / `!reject` |
 
-すべてのブリッジが`/notify`（オーケストレーターからのプッシュ通知）と`/health`（ライブネスチェック）を公開し、送信者とチャンネルのアローリストをサポートします。TelegramとGUIはHITL `/approve`フローもサポートします。すべてのブリッジは`/language`コマンドによるユーザーごとの言語切り替えをサポートし、設定はPostgreSQLに保存されコンテナの再起動後も維持されます。
+- **チャットアカウントとユーザーの紐付け。** **設定 → マイチャネル**で、各ユーザーはワンタイムコード（`/link 12345678`、有効期限10分）を使って自分のチャットアカウントを紐付けます。紐付けたアカウントはそのユーザーのロールで動作するため、`allowed_roles`がチャットでも適用され、承認はAI Act監査チェーンにユーザー名で記録されます。紐付けていないアカウントをゲスト（ロールなし）としてチャットさせるか、先に紐付けを必須にするかは、管理者がプラットフォームごとに決めます。IRCのニックネームは検証されないため、IRCアカウントは紐付けできません。紐付け前にアカウントが蓄積した記憶は、同じページから引き継げます（プレビュー付き、取り消し不可）。
+- **個人通知。** 各ユーザーは、どのイベント（承認リクエスト、タスク完了、タスク失敗、エージェントからのメッセージ）を、紐付けたどのプラットフォームでプライベートメッセージとして受け取るかを選び、通知を控える時間帯を設定できます（その間は承認リクエストだけが届きます）。プライベートの承認リクエストはTelegram、Discord、Slack、Teamsに送られ、ボタンを押すとそのまま会話が続きます。
+- **編集。** `chat-edit`ツールソースを使うと、エージェントはTelegram、Discord、Slack、Matrix、Google Chat、Teamsで自分が以前送ったメッセージを書き換えられます。
+- **Microsoft Teams**には、シングルテナントのAzure Bot（2025年7月31日以降、新しいマルチテナントボットは登録できません）と公開HTTPSアドレスが必要です。ブリッジはそのためにポート5278を公開します。リバースプロキシでTeamsエンドポイントをパスを変えずに転送してください。nginxの例:
+  ```nginx
+  location /teams/messages { proxy_pass http://127.0.0.1:5278; }
+  ```
+  Azure Botのメッセージングエンドポイントは`https://<your-address>/teams/messages`になります。GUIには手順が表示され、App IDを入力済みのTeamsアプリパッケージ（マニフェストとアイコン）をダウンロードできます。すべてのリクエストはBot Frameworkの署名鍵で検証されます。
+- **Google Chat**には公開アドレスは不要です。ChatアプリがイベントをCloud Pub/Subに発行し、ブリッジがサービスアカウントでそれを取得します。GUIには6つのセットアップ手順が表示されます。
+- **ヘッドレスインストール**（Ansible、CI）: 初回起動の前に、`BRIDGES=telegram`（カンマ区切りのプラットフォーム）とプラットフォームのキーを`.env`に記述します（キー名は`.env.example`の*Chat channels*セクションを参照）。オーケストレーターはこれらを一度だけGUI設定に取り込みます。または、管理者トークンで`PUT /bridges/<platform>`を呼び出します。
+
+オーケストレーターは、サービストークン（`ORCHESTRATOR_API_KEY`）を使う場合に限り、`http://bridge:5280/<platform>/notify`で各プラットフォームにアクセスします。WhatsAppとViberはwebhookを`/whatsapp/webhook`と`/viber/webhook`で受け取ります（公開ポート5273と5277）。
 
 ---
 
@@ -385,7 +400,7 @@ docker network create quorum-net
 `.env`でプロファイルを設定し、`docker compose up -d`だけで起動できるようにする:
 
 ```env
-COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,telegram,gui
+COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,gui
 ```
 
 または明示的に指定:
@@ -394,7 +409,7 @@ COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,telegram,gui
 docker compose --profile orchestrator --profile memory --profile gui up -d
 ```
 
-利用可能なプロファイル: `orchestrator`, `memory`, `mcp`, `postgres`, `telegram`, `ha`, `mic`, `gui`, `stt-tts`, `mcp-manager`, `playwright`, `joplin`, `auth`, `email`, `matrix`, `discord`, `irc`, `whatsapp`, `slack`, `signal`, `viber`, `graph`
+利用可能なプロファイル: `orchestrator`（チャットブリッジを含む）, `memory`, `mcp`, `postgres`, `ha`, `mic`, `gui`, `stt-tts`, `mcp-manager`, `playwright`, `joplin`, `auth`, `email`, `graph`, `bridge`（チャットブリッジのみ。例: サテライト上）, `signal`（signal-cliサイドコンテナ）
 
 ### データディレクトリ構成
 
@@ -432,16 +447,9 @@ data/
 | `OPENROUTER_API_KEY` |: | OpenRouterを使用する場合に必要 |
 | `OPENAI_API_KEY` |: | OpenAIを使用する場合に必要 |
 | `GOOGLE_API_KEY` |: | Google Geminiを使用する場合に必要 |
-| `TELEGRAM_BOT_TOKEN` |: | Telegramブリッジに必要 |
-| `TELEGRAM_CHAT_ID` |: | メッセージを受け付けるTelegramチャットID |
-| `NOTIFY_TELEGRAM_CHAT_ID` |: | タスク完了通知用のチャットID（`TELEGRAM_CHAT_ID`と同じ場合は省略可） |
-| `MATRIX_HOMESERVER` |: | MatrixサーバーURL |
-| `MATRIX_ACCESS_TOKEN` |: | Matrixボットのアクセストークン |
-| `DISCORD_BOT_TOKEN` |: | Discordブリッジに必要 |
-| `SLACK_BOT_TOKEN` |: | Slackブリッジに必要 |
-| `SLACK_APP_TOKEN` |: | Slack Socket Modeに必要 |
-| `SIGNAL_PHONE` |: | Signalブリッジの電話番号 |
-| `VIBER_AUTH_TOKEN` |: | Viberブリッジに必要 |
+| チャットプラットフォームのキー（`TELEGRAM_BOT_TOKEN`、`TEAMS_APP_ID`、…） |: | GUI（設定 → チャネル）で設定します。`.env`に書くのはヘッドレスでの初回起動時だけで、`BRIDGES`と一緒に指定します（*チャットチャネル*を参照） |
+| `NOTIFY_TELEGRAM_CHAT_ID` |: | オーケストレーターがブリッジを経由せずに直接送るTelegram通知（`notifications.yaml`）用のチャットID |
+| `TEAMS_PORT` | `5278` | Teamsエンドポイントの公開ポート（HTTPSリバースプロキシの背後に配置） |
 | `HA_URL` | `http://homeassistant:8123` | Home AssistantのベースURL |
 | `HA_TOKEN` |: | HAの長期アクセストークン |
 | `IMAP_HOST` |: | Email MCP用IMAPサーバー |
@@ -453,7 +461,7 @@ data/
 | `HU_TOOLS_PORT` | `4300` | hu-tools MCPポート |
 | `WHISPER_URL` | `http://whisper-http:8000` | STTサービスURL |
 | `PIPER_URL` | `http://piper-http:5000` | TTSサービスURL |
-| `ORCHESTRATOR_API_KEY` |: | インストーラーが自動生成; ブリッジ用サービス間トークン（`AUTH_MODE=local/sso`時に必要） |
+| `ORCHESTRATOR_API_KEY` |: | インストーラーが自動生成; オーケストレーターとブリッジ間のサービス間トークン（ブリッジはこのトークンがある場合のみGUI設定を取得し、通知を受け付けます） |
 | `CONVERSATION_API_KEY` |: | インストーラーが自動生成; HAの`/conversation`エンドポイントを保護（空 = オープン） |
 
 エージェントは`orchestrator/agents.yaml`で設定します: `.env`ではありません。

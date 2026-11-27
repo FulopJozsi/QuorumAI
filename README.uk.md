@@ -20,7 +20,7 @@ QuorumAI: це модульна система оркестрації мульт
 
 QuorumAI перетворює один або кілька LLM на команду ШІ-агентів, яка вміє:
 
-- Відповідати на запитання, читати новини і керувати пристроями розумного будинку: через мікрофон, Telegram, Matrix, Discord, Slack, Signal, WhatsApp, Viber або IRC.
+- Відповідати на запитання, читати новини і керувати пристроями розумного будинку: через мікрофон або десять чат-платформ (Telegram, Discord, Slack, Microsoft Teams, Google Chat, Matrix, WhatsApp, Viber, Signal, IRC), які обслуговує один контейнер-міст і які вмикаються в GUI.
 - Делегувати роботу між спеціалізованими ролями (CEO, розробник, продажі) та підтримувати довгострокову пам'ять між сесіями за допомогою векторного пошуку Qdrant.
 - Автономно виконувати завдання через планувальник heartbeat, запитувати підтвердження від людини за необхідності (HITL) та надавати кожну зовнішню можливість як MCP-сервер (Model Context Protocol).
 
@@ -295,20 +295,35 @@ python3 backup.py restore /srv/backup.tgz /opt/qai  # відновити до в
 
 ---
 
-## Мости
+## Чат-канали
 
-| Міст | Транспорт | Профіль Compose |
+Усі чат-платформи працюють в одному контейнері (`bridge`), який запускається разом з оркестратором. Платформу вмикають і задають її облікові дані в GUI (**Налаштування → Канали**): секрети зберігаються в зашифрованому вигляді й більше ніколи не відображаються, а під час збереження перезапускається лише та платформа, яку змінили. На кожній платформі доступні ті самі команди (`/help`, `/new`, `/agent`, `/model`, `/approve`, `/reject`, `/status`, `/language`, `/link`, …; `!` замість `/` там, де платформа не підтримує слеш-команди) і 33 мови інтерфейсу.
+
+| Платформа | Підключення | Підтвердження |
 |---|---|---|
-| Telegram | Bot API, async (python-telegram-bot) | `telegram` |
-| Matrix | matrix-nio, на рівні кімнати | `matrix` |
-| Discord | discord.py, слеш-команди | `discord` |
-| IRC | irc3 asyncio, кілька каналів | `irc` |
-| WhatsApp | Meta Cloud API webhook | `whatsapp` |
-| Slack | slack-bolt Socket Mode | `slack` |
-| Signal | signal-cli REST API polling | `signal` |
-| Viber | FastAPI webhook, кнопки клавіатури | `viber` |
+| Telegram | Bot API | кнопки |
+| Discord | discord.py, слеш-команди | кнопки |
+| Slack | Socket Mode | кнопки |
+| Microsoft Teams | Bot Framework, публічний HTTPS-ендпоінт | кнопки Adaptive Card |
+| Google Chat | Cloud Pub/Sub pull, без публічного ендпоінта | `!approve` / `!reject` |
+| Matrix | matrix-nio | `!approve` / `!reject` |
+| WhatsApp | Meta Cloud API webhook | кнопки |
+| Viber | REST webhook | клавіатура |
+| Signal | signal-cli REST API (допоміжний контейнер, модуль інсталятора `signal-cli`) | `!approve` / `!reject` |
+| IRC | asyncio-клієнт | `!approve` / `!reject` |
 
-Кожен міст надає `/notify` (push-сповіщення від оркестратора) і `/health` (перевірка доступності), а також підтримує списки дозволів відправників і каналів. Telegram і GUI також підтримують HITL-потік `/approve`. Всі мости підтримують перемикання мови для кожного користувача за допомогою команди `/language`; налаштування зберігається у PostgreSQL та зберігається після перезапуску контейнерів.
+- **Чат-акаунти, прив'язані до користувачів.** У розділі **Налаштування → Мої канали** кожен користувач прив'язує свої чат-акаунти одноразовим кодом (`/link 12345678`, дійсний 10 хвилин). Прив'язаний акаунт діє з ролями свого користувача, тож `allowed_roles` працює і в чаті, а його підтвердження записуються в ланцюжок аудиту AI Act від імені користувача. Для кожної платформи адміністратор вирішує, чи можуть неприв'язані акаунти спілкуватися як гості (без ролей), чи мають спершу прив'язатися. Нікнейми IRC не перевіряються, тому акаунти IRC прив'язати не можна. Спогади, які акаунт зібрав до прив'язки, можна перенести на тій самій сторінці (з попереднім переглядом; незворотно).
+- **Особисті сповіщення.** Кожен користувач обирає, які події (запит на підтвердження, задачу виконано, задача завершилася помилкою, повідомлення агента) надходять йому особистим повідомленням і на яку з прив'язаних платформ, а також може задати тихі години (у цей час надходять лише запити на підтвердження). Особисті запити на підтвердження надсилаються в Telegram, Discord, Slack і Teams, де кнопки зберігають зв'язок із розмовою.
+- **Редагування.** Завдяки джерелу інструментів `chat-edit` агент може замінити власне попереднє повідомлення в Telegram, Discord, Slack, Matrix, Google Chat і Teams.
+- **Microsoft Teams** потребує однотенантного Azure Bot (нових багатотенантних ботів не можна зареєструвати з 31 липня 2025 року) і публічної HTTPS-адреси. Для цього міст публікує порт 5278; зворотний проксі пересилає ендпоінт Teams без змін, наприклад з nginx:
+  ```nginx
+  location /teams/messages { proxy_pass http://127.0.0.1:5278; }
+  ```
+  Тоді messaging endpoint вашого Azure Bot: `https://<ваша-адреса>/teams/messages`. GUI показує кроки й завантажує пакет застосунку Teams (маніфест та іконки) з уже підставленим вашим App ID. Кожен запит перевіряється за ключами підпису Bot Framework.
+- **Google Chat** не потребує публічної адреси: Chat-застосунок публікує свої події в Cloud Pub/Sub, а міст забирає їх за допомогою сервісного акаунта. GUI показує шість кроків налаштування.
+- **Встановлення без інтерфейсу** (Ansible, CI): перед першим запуском додайте до `.env` рядок `BRIDGES=telegram` (платформи через кому) і ключі платформи (назви в `.env.example`, розділ *Чат-канали*); оркестратор один раз переносить їх у налаштування GUI. Або викличте `PUT /bridges/<platform>` з токеном адміністратора.
+
+Оркестратор звертається до платформ за адресою `http://bridge:5280/<platform>/notify` лише із сервісним токеном (`ORCHESTRATOR_API_KEY`); WhatsApp і Viber отримують свої вебхуки на `/whatsapp/webhook` і `/viber/webhook` (опубліковані порти 5273 і 5277).
 
 ---
 
@@ -385,7 +400,7 @@ docker network create quorum-net
 Встановіть профілі у `.env`, щоб звичайна команда `docker compose up -d` працювала:
 
 ```env
-COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,telegram,gui
+COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,gui
 ```
 
 Або передайте їх явно:
@@ -394,7 +409,7 @@ COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,telegram,gui
 docker compose --profile orchestrator --profile memory --profile gui up -d
 ```
 
-Доступні профілі: `orchestrator`, `memory`, `mcp`, `postgres`, `telegram`, `ha`, `mic`, `gui`, `stt-tts`, `mcp-manager`, `playwright`, `joplin`, `auth`, `email`, `matrix`, `discord`, `irc`, `whatsapp`, `slack`, `signal`, `viber`, `graph`
+Доступні профілі: `orchestrator` (разом із чат-мостом), `memory`, `mcp`, `postgres`, `ha`, `mic`, `gui`, `stt-tts`, `mcp-manager`, `playwright`, `joplin`, `auth`, `email`, `graph`, `bridge` (лише чат-міст, напр. на сателітному вузлі), `signal` (допоміжний контейнер signal-cli)
 
 ### Структура каталогу даних
 
@@ -432,16 +447,9 @@ data/
 | `OPENROUTER_API_KEY` |: | Потрібен для OpenRouter |
 | `OPENAI_API_KEY` |: | Потрібен для OpenAI |
 | `GOOGLE_API_KEY` |: | Потрібен для Google Gemini |
-| `TELEGRAM_BOT_TOKEN` |: | Потрібен для моста Telegram |
-| `TELEGRAM_CHAT_ID` |: | ID чату Telegram для приймання повідомлень |
-| `NOTIFY_TELEGRAM_CHAT_ID` |: | ID чату для сповіщень про завершення задач (збігається з `TELEGRAM_CHAT_ID`, якщо однаковий) |
-| `MATRIX_HOMESERVER` |: | URL Matrix-сервера |
-| `MATRIX_ACCESS_TOKEN` |: | Токен доступу Matrix-бота |
-| `DISCORD_BOT_TOKEN` |: | Потрібен для моста Discord |
-| `SLACK_BOT_TOKEN` |: | Потрібен для моста Slack |
-| `SLACK_APP_TOKEN` |: | Потрібен для Slack Socket Mode |
-| `SIGNAL_PHONE` |: | Номер телефону для моста Signal |
-| `VIBER_AUTH_TOKEN` |: | Потрібен для моста Viber |
+| Ключі чат-платформ (`TELEGRAM_BOT_TOKEN`, `TEAMS_APP_ID`, …) |: | Задаються в GUI (Налаштування → Канали); у `.env` лише для першого запуску без інтерфейсу, разом з `BRIDGES` (див. *Чат-канали*) |
+| `NOTIFY_TELEGRAM_CHAT_ID` |: | ID чату для прямих Telegram-сповіщень оркестратора (`notifications.yaml`), коли вони не проходять через міст |
+| `TEAMS_PORT` | `5278` | Опублікований порт ендпоінта Teams, за вашим зворотним HTTPS-проксі |
 | `HA_URL` | `http://homeassistant:8123` | Базова URL Home Assistant |
 | `HA_TOKEN` |: | Довгоживучий токен доступу HA |
 | `IMAP_HOST` |: | IMAP-сервер для Email MCP |
@@ -453,7 +461,7 @@ data/
 | `HU_TOOLS_PORT` | `4300` | Порт MCP hu-tools |
 | `WHISPER_URL` | `http://whisper-http:8000` | URL сервісу STT |
 | `PIPER_URL` | `http://piper-http:5000` | URL сервісу TTS |
-| `ORCHESTRATOR_API_KEY` |: | Автоматично генерується інсталятором; токен сервіс-до-сервісу для мостів (обов'язковий при `AUTH_MODE=local/sso`) |
+| `ORCHESTRATOR_API_KEY` |: | Автоматично генерується інсталятором; токен сервіс-до-сервісу між оркестратором і мостом (лише з ним міст отримує свою конфігурацію з GUI і приймає сповіщення) |
 | `CONVERSATION_API_KEY` |: | Автоматично генерується інсталятором; захищає HA-ендпоінт `/conversation` (порожній = відкритий) |
 
 Налаштування агентів: `orchestrator/agents.yaml`. Повна документація: `.env.example`.

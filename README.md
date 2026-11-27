@@ -20,7 +20,7 @@ QuorumAI is a modular, self-hosted multi-agent AI orchestration system built on 
 
 QuorumAI turns one or more LLMs into a team of AI agents that can hold conversations, use tools, remember what happened, and act autonomously: self-hosted end to end in Docker, with no lock-in to a single AI vendor. Agents, skills, MCP servers, and schedules all live in YAML config underneath, but nothing has to be hand-edited: the GUI's Agent Builder, Skill Editor, and MCP Manager let you create and change all of it at runtime, with no code changes and no restart.
 
-**Talk to it from anywhere.** Agents are reachable from a local microphone (openWakeWord wake-word detection, local Whisper STT, local Piper TTS, with natural pause detection and mid-reply barge-in), from Home Assistant Voice PE, or from eight chat platforms (Telegram, Matrix, Discord, IRC, WhatsApp, Slack, Signal, Viber) each with the same human-approval (HITL) flow, per-user language switching, and a 33-language UI. A custom React/Vite/Tailwind GUI covers everything outside of chat: an Agent Builder, a Company Diagram with a live org-chart, a Skill Editor with its own marketplace, a Kanban Task board, a Heartbeat scheduler view with cron job management, a Knowledge base, a Voice Studio, an MCP Manager, and Monitoring/Settings screens (providers, observability traces, knowledge graph, AI Act compliance status, license tier). An OpenAI-compatible `POST /v1/chat/completions` endpoint also lets any existing OpenAI client talk to a QuorumAI agent directly.
+**Talk to it from anywhere.** Agents are reachable from a local microphone (openWakeWord wake-word detection, local Whisper STT, local Piper TTS, with natural pause detection and mid-reply barge-in), from Home Assistant Voice PE, or from ten chat platforms (Telegram, Discord, Slack, Microsoft Teams, Google Chat, Matrix, WhatsApp, Viber, Signal, IRC), served by one bridge container and switched on in the GUI, each with the same human-approval (HITL) flow, per-user language switching, and a 33-language UI. A custom React/Vite/Tailwind GUI covers everything outside of chat: an Agent Builder, a Company Diagram with a live org-chart, a Skill Editor with its own marketplace, a Kanban Task board, a Heartbeat scheduler view with cron job management, a Knowledge base, a Voice Studio, an MCP Manager, and Monitoring/Settings screens (providers, observability traces, knowledge graph, AI Act compliance status, license tier). An OpenAI-compatible `POST /v1/chat/completions` endpoint also lets any existing OpenAI client talk to a QuorumAI agent directly.
 
 **Any LLM, per agent.** Each agent's provider and model is set independently in `agents.yaml`. Local runtimes (Ollama, llama.cpp, LM Studio, vLLM, Docker Model Runner, Unsloth Studio) need no API key at all; Anthropic, OpenAI, Google Gemini, OpenRouter, Grok, DeepSeek, Mistral, Together AI, Fireworks AI, Zhipu/Z.AI, Eden AI, and NVIDIA NIM are supported as swappable cloud providers. Provider pools load-balance across identical local servers, and a configurable fallback chain with cooldown keeps a conversation alive if one provider fails.
 
@@ -317,20 +317,35 @@ On Linux / macOS run with `sudo` to preserve file ownership. On Windows run norm
 
 ---
 
-## Bridges
+## Chat channels
 
-| Bridge | Transport | Compose profile |
+Every chat platform runs in one container (`bridge`), which starts together with the orchestrator. Switch a platform on and enter its credentials in the GUI (**Settings → Channels**): secrets are stored encrypted and never shown again, and saving restarts only the platform that changed. Each platform has the same commands (`/help`, `/new`, `/agent`, `/model`, `/approve`, `/reject`, `/status`, `/language`, `/link`, …; `!` instead of `/` where the platform has no slash commands) and 33 UI languages.
+
+| Platform | Connection | Approval |
 |---|---|---|
-| Telegram | Bot API, async (python-telegram-bot) | `telegram` |
-| Matrix | matrix-nio, room-level | `matrix` |
-| Discord | discord.py, slash commands | `discord` |
-| IRC | irc3 asyncio, multi-channel | `irc` |
-| WhatsApp | Meta Cloud API webhook | `whatsapp` |
-| Slack | slack-bolt Socket Mode | `slack` |
-| Signal | signal-cli REST API polling | `signal` |
-| Viber | FastAPI webhook, keyboard buttons | `viber` |
+| Telegram | Bot API | buttons |
+| Discord | discord.py, slash commands | buttons |
+| Slack | Socket Mode | buttons |
+| Microsoft Teams | Bot Framework, public HTTPS endpoint | Adaptive Card buttons |
+| Google Chat | Cloud Pub/Sub pull, no public endpoint | `!approve` / `!reject` |
+| Matrix | matrix-nio | `!approve` / `!reject` |
+| WhatsApp | Meta Cloud API webhook | buttons |
+| Viber | REST webhook | keyboard |
+| Signal | signal-cli REST API (side container, installer module `signal-cli`) | `!approve` / `!reject` |
+| IRC | asyncio client | `!approve` / `!reject` |
 
-Every bridge exposes `/notify` (for push notifications from the orchestrator) and `/health` (liveness), and supports allowlists for senders and channels. Telegram and the GUI also support the HITL `/approve` flow. All bridges support per-user language switching via the `/language` command; the preference is stored in PostgreSQL and survives container restarts.
+- **Chat accounts linked to users.** Under **Settings → My channels** every user links their chat accounts with a one-time code (`/link 12345678`, valid for 10 minutes). A linked account acts with its user's roles, so `allowed_roles` applies on chat too, and its approvals are logged under the user's name in the AI Act audit chain. Per platform the admin decides whether unlinked accounts may chat as guests (no roles) or must link first. IRC nicks are not verified, so IRC accounts cannot be linked. Memories an account collected before linking can be taken over from the same page (with a preview; irreversible).
+- **Personal notifications.** Each user chooses which events (approval request, task done, task failed, agent message) reach them as a private message on which linked platform, and can set quiet hours (only approval requests come through then). Private approval requests go to Telegram, Discord, Slack and Teams, where the buttons carry the conversation.
+- **Editing.** With the `chat-edit` tool source an agent can replace its own earlier message on Telegram, Discord, Slack, Matrix, Google Chat and Teams.
+- **Microsoft Teams** needs a single-tenant Azure Bot (new multi-tenant bots cannot be registered since 31 July 2025) and a public HTTPS address. The bridge publishes port 5278 for it; a reverse proxy forwards the Teams endpoint unchanged, for example with nginx:
+  ```nginx
+  location /teams/messages { proxy_pass http://127.0.0.1:5278; }
+  ```
+  The Azure Bot's messaging endpoint is then `https://<your-address>/teams/messages`. The GUI lists the steps and downloads the Teams app package (manifest and icons) with your App ID filled in. Every request is checked against the Bot Framework's signing keys.
+- **Google Chat** needs no public address: the Chat app publishes its events to Cloud Pub/Sub and the bridge pulls them with a service account. The GUI lists the six setup steps.
+- **Headless install** (Ansible, CI): before the first start put `BRIDGES=telegram` (comma-separated platforms) and the platform's keys into `.env` (names in `.env.example`, section *Chat channels*); the orchestrator takes them over into the GUI settings once. Or call `PUT /bridges/<platform>` with the admin token.
+
+The orchestrator reaches the platforms at `http://bridge:5280/<platform>/notify`, only with the service token (`ORCHESTRATOR_API_KEY`); WhatsApp and Viber receive their webhooks at `/whatsapp/webhook` and `/viber/webhook` (published ports 5273 and 5277).
 
 ---
 
@@ -419,7 +434,7 @@ docker network create quorum-net
 Set profiles in `.env` so plain `docker compose up -d` works:
 
 ```env
-COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,telegram,gui
+COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,gui
 ```
 
 Or pass them explicitly:
@@ -428,7 +443,7 @@ Or pass them explicitly:
 docker compose --profile orchestrator --profile memory --profile gui up -d
 ```
 
-Available profiles: `orchestrator`, `memory`, `mcp`, `postgres`, `telegram`, `ha`, `mic`, `gui`, `stt-tts`, `mcp-manager`, `playwright`, `joplin`, `auth`, `email`, `matrix`, `discord`, `irc`, `whatsapp`, `slack`, `signal`, `viber`, `graph`
+Available profiles: `orchestrator` (with the chat bridge), `memory`, `mcp`, `postgres`, `ha`, `mic`, `gui`, `stt-tts`, `mcp-manager`, `playwright`, `joplin`, `auth`, `email`, `graph`, `bridge` (the chat bridge alone, e.g. on a satellite), `signal` (the signal-cli side container)
 
 ### Data directory layout
 
@@ -459,9 +474,9 @@ Supported override variables:
 | `QUORUM_LICENSE_KEY` | The mandatory license key (free 30-day trial: https://license.quorumai.eu). |
 | `QUORUM_INDUSTRY_PACK` | Pack id (`agency`, `devops`, `legal`, `education`, `foundation`; comma-separated for several) or `none`. |
 | `QUORUM_ORCHESTRATOR_URL` | Satellite mode only: the remote orchestrator URL. |
-| Any other `.env` key (e.g. `POSTGRES_PASSWORD`, `TELEGRAM_BOT_TOKEN`, `ANTHROPIC_API_KEY`, `ORCHESTRATOR_API_KEY`, …) | Exporting a variable with the **exact same name** it would have in `.env` pre-fills that prompt: this works for every module's env vars and every LLM provider key, not just the ones listed above. |
+| Any other `.env` key (e.g. `POSTGRES_PASSWORD`, `ANTHROPIC_API_KEY`, `ORCHESTRATOR_API_KEY`, …) | Exporting a variable with the **exact same name** it would have in `.env` pre-fills that prompt: this works for every module's env vars and every LLM provider key, not just the ones listed above. |
 
-Module ids for `QUORUM_MODULES`: `orchestrator`, `memory`, `mcp`, `postgres`, `gui`, `stt-tts`, `telegram`, `matrix`, `discord`, `irc`, `whatsapp`, `slack`, `signal`, `viber`, `mic`, `ha`, `email`, `graph`, `auth`, `mcp-manager`, `playwright`, `joplin`, `atlassian`, `google-workspace`, `crm`, `jog-hu`, `jog-hu-host`, `grafana-mcp`, `uptime-kuma-mcp`, `hyperframes`, `global-news`, `world-weather`, `bash-mcp`, `bash-mcp-host`.
+Module ids for `QUORUM_MODULES`: `orchestrator`, `memory`, `mcp`, `postgres`, `gui`, `stt-tts`, `omnivoice`, `bridge`, `signal-cli`, `mic`, `ha`, `email`, `graph`, `auth`, `mcp-manager`, `playwright`, `joplin`, `atlassian`, `google-workspace`, `crm`, `jog-hu`, `jog-hu-host`, `grafana-mcp`, `uptime-kuma-mcp`, `hyperframes`, `global-news`, `world-weather`, `lean`, `bash-mcp`, `bash-mcp-host`. The chat platforms are not modules: they are switched on in the GUI (see *Chat channels*); `bridge` is only for a satellite.
 
 Example Ansible task on a brand-new VM:
 
@@ -473,13 +488,19 @@ Example Ansible task on a brand-new VM:
   environment:
     QUORUM_INSTALL_DIR: /opt/quorum
     QUORUM_MODE: full
-    QUORUM_MODULES: "orchestrator,memory,mcp,postgres,gui,telegram"
+    QUORUM_MODULES: "orchestrator,memory,mcp,postgres,gui"
     QUORUM_LICENSE_KEY: "{{ quorum_license_key }}"
     POSTGRES_PASSWORD: "{{ quorum_postgres_password }}"
     ANTHROPIC_API_KEY: "{{ quorum_anthropic_api_key }}"
-    TELEGRAM_BOT_TOKEN: "{{ quorum_telegram_bot_token }}"
-    TELEGRAM_CHAT_ID: "{{ quorum_telegram_chat_id }}"
     QUORUM_INDUSTRY_PACK: none
+
+- name: Telegram channel, taken over into the GUI settings on the first start
+  blockinfile:
+    path: /opt/quorum/.env
+    block: |
+      BRIDGES=telegram
+      TELEGRAM_BOT_TOKEN={{ quorum_telegram_bot_token }}
+      TELEGRAM_CHAT_ID={{ quorum_telegram_chat_id }}
 ```
 
 The installer never runs `docker compose up -d` on its own when stdin is not a TTY: it writes all the files and prints the exact manual start command instead, so a follow-up Ansible task should run `docker network create quorum-net` and `docker compose up -d` in the install directory explicitly.
@@ -506,16 +527,9 @@ Copy `.env.example` to `.env` and fill in what you need. The `.env.example` file
 | `OPENROUTER_API_KEY` |: | Required if using OpenRouter |
 | `OPENAI_API_KEY` |: | Required if using OpenAI |
 | `GOOGLE_API_KEY` |: | Required if using Google Gemini |
-| `TELEGRAM_BOT_TOKEN` |: | Required for Telegram bridge |
-| `TELEGRAM_CHAT_ID` |: | Telegram chat ID to accept messages from |
-| `NOTIFY_TELEGRAM_CHAT_ID` |: | Chat ID for task-completion notifications (defaults to `TELEGRAM_CHAT_ID` if same) |
-| `MATRIX_HOMESERVER` |: | Matrix server URL |
-| `MATRIX_ACCESS_TOKEN` |: | Matrix bot access token |
-| `DISCORD_BOT_TOKEN` |: | Required for Discord bridge |
-| `SLACK_BOT_TOKEN` |: | Required for Slack bridge |
-| `SLACK_APP_TOKEN` |: | Required for Slack Socket Mode |
-| `SIGNAL_PHONE` |: | Phone number for Signal bridge |
-| `VIBER_AUTH_TOKEN` |: | Required for Viber bridge |
+| Chat platform keys (`TELEGRAM_BOT_TOKEN`, `TEAMS_APP_ID`, …) |: | Set in the GUI (Settings → Channels); in `.env` only for a headless first start, together with `BRIDGES` (see *Chat channels*) |
+| `NOTIFY_TELEGRAM_CHAT_ID` |: | Chat ID for the orchestrator's direct Telegram notifications (`notifications.yaml`), when they do not go through the bridge |
+| `TEAMS_PORT` | `5278` | Published port of the Teams endpoint, behind your HTTPS reverse proxy |
 | `HA_URL` | `http://homeassistant:8123` | Home Assistant base URL |
 | `HA_TOKEN` |: | HA Long-Lived Access Token |
 | `IMAP_HOST` |: | IMAP server for Email MCP |
@@ -527,7 +541,7 @@ Copy `.env.example` to `.env` and fill in what you need. The `.env.example` file
 | `HU_TOOLS_PORT` | `4300` | hu-tools MCP port |
 | `WHISPER_URL` | `http://whisper-http:8000` | STT service URL |
 | `PIPER_URL` | `http://piper-http:5000` | TTS service URL |
-| `ORCHESTRATOR_API_KEY` |: | Auto-generated by the installer; service-to-service token for bridges (required in `AUTH_MODE=local/sso`) |
+| `ORCHESTRATOR_API_KEY` |: | Auto-generated by the installer; service-to-service token between the orchestrator and the bridge (the bridge fetches its GUI configuration and accepts notifications only with it) |
 | `CONVERSATION_API_KEY` |: | Auto-generated by the installer; protects the HA `/conversation` endpoint (empty = open) |
 
 Agents are configured in `orchestrator/agents.yaml`: not in `.env`.

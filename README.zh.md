@@ -20,7 +20,7 @@ QuorumAI 是一个基于 LangGraph 构建的模块化自托管多智能体 AI �
 
 QuorumAI 将一个或多个 LLM 转变为 AI 智能体团队，能够：
 
-- 回答问题、阅读新闻、控制智能家居设备: 通过麦克风、Telegram、Matrix、Discord、Slack、Signal、WhatsApp、Viber 或 IRC 触发。
+- 回答问题、阅读新闻、控制智能家居设备: 通过麦克风或十个聊天平台（Telegram、Discord、Slack、Microsoft Teams、Google Chat、Matrix、WhatsApp、Viber、Signal、IRC）触发；这些平台由同一个桥接器容器提供服务，并在 GUI 中启用。
 - 在专业角色（CEO、开发者、销售）之间委派工作，并使用 Qdrant 向量搜索在会话间维护长期记忆。
 - 通过心跳调度器自主执行任务，必要时请求人工审批（HITL），并将每个外部能力作为 MCP（模型上下文协议）服务器公开。
 
@@ -293,20 +293,35 @@ python3 backup.py restore /srv/backup.tgz /opt/qai  # 恢复到指定目录
 
 ---
 
-## 桥接器
+## 聊天渠道
 
-| 桥接器 | 传输方式 | Compose 配置文件 |
+所有聊天平台都运行在同一个容器（`bridge`）中，该容器随编排器一起启动。在 GUI 中（**设置 → 渠道**）启用平台并填写其凭据：密钥加密存储，之后不再显示；保存时只会重启发生变更的平台。每个平台都提供相同的命令（`/help`、`/new`、`/agent`、`/model`、`/approve`、`/reject`、`/status`、`/language`、`/link` 等；在不支持斜线命令的平台上用 `!` 代替 `/`）以及 33 种界面语言。
+
+| 平台 | 连接方式 | 审批 |
 |---|---|---|
-| Telegram | Bot API，async（python-telegram-bot） | `telegram` |
-| Matrix | matrix-nio，房间级别 | `matrix` |
-| Discord | discord.py，斜线命令 | `discord` |
-| IRC | irc3 asyncio，多频道 | `irc` |
-| WhatsApp | Meta Cloud API webhook | `whatsapp` |
-| Slack | slack-bolt Socket Mode | `slack` |
-| Signal | signal-cli REST API 轮询 | `signal` |
-| Viber | FastAPI webhook，键盘按钮 | `viber` |
+| Telegram | Bot API | 按钮 |
+| Discord | discord.py，斜线命令 | 按钮 |
+| Slack | Socket Mode | 按钮 |
+| Microsoft Teams | Bot Framework，公网 HTTPS 端点 | Adaptive Card 按钮 |
+| Google Chat | Cloud Pub/Sub 拉取，无需公网端点 | `!approve` / `!reject` |
+| Matrix | matrix-nio | `!approve` / `!reject` |
+| WhatsApp | Meta Cloud API webhook | 按钮 |
+| Viber | REST webhook | 键盘 |
+| Signal | signal-cli REST API（辅助容器，安装程序模块 `signal-cli`） | `!approve` / `!reject` |
+| IRC | asyncio 客户端 | `!approve` / `!reject` |
 
-每个桥接器都提供 `/notify`（编排器推送通知）和 `/health`（存活检查），并支持发送者和频道的允许列表。Telegram 和 GUI 还支持 HITL `/approve` 流程。所有桥接器均支持通过 `/language` 命令按用户切换语言；偏好设置存储在 PostgreSQL 中，容器重启后仍然保留。
+- **聊天账号与用户关联。** 在 **设置 → 我的渠道** 中，每个用户使用一次性代码关联自己的聊天账号（`/link 12345678`，10 分钟内有效）。已关联的账号以其用户的角色执行操作，因此 `allowed_roles` 在聊天中同样生效，其审批也会以该用户的名义记入 AI Act 审计链。管理员可按平台决定未关联的账号能否以访客身份（无角色）聊天，还是必须先完成关联。IRC 昵称无法验证，因此 IRC 账号不能关联。账号在关联之前积累的记忆可以在同一页面接管（带预览；不可撤销）。
+- **个人通知。** 每个用户可以选择哪些事件（审批请求、任务完成、任务失败、智能体消息）以私信形式发送到哪个已关联的平台，并可设置免打扰时段（此期间只推送审批请求）。私人审批请求会发送到 Telegram、Discord、Slack 和 Teams，这些平台上的按钮会保留对话上下文。
+- **编辑消息。** 借助 `chat-edit` 工具源，智能体可以在 Telegram、Discord、Slack、Matrix、Google Chat 和 Teams 上替换自己之前发送的消息。
+- **Microsoft Teams** 需要一个单租户 Azure Bot（自 2025 年 7 月 31 日起已无法注册新的多租户机器人）以及一个公网 HTTPS 地址。为此桥接器发布端口 5278；反向代理将 Teams 端点原样转发，例如使用 nginx：
+  ```nginx
+  location /teams/messages { proxy_pass http://127.0.0.1:5278; }
+  ```
+  此时 Azure Bot 的消息端点（messaging endpoint）为 `https://<你的地址>/teams/messages`。GUI 列出了所需步骤，并可下载已填入你的 App ID 的 Teams 应用包（清单和图标）。每个请求都会使用 Bot Framework 的签名密钥进行校验。
+- **Google Chat** 无需公网地址：Chat 应用将其事件发布到 Cloud Pub/Sub，桥接器使用服务账号拉取这些事件。GUI 列出了六个设置步骤。
+- **无界面安装**（Ansible、CI）：首次启动前，将 `BRIDGES=telegram`（以逗号分隔的平台列表）和该平台的密钥写入 `.env`（名称见 `.env.example` 的 *聊天渠道* 部分）；编排器会将它们一次性接管到 GUI 设置中。也可以使用管理员令牌调用 `PUT /bridges/<platform>`。
+
+编排器通过 `http://bridge:5280/<platform>/notify` 访问各平台，且仅使用服务令牌（`ORCHESTRATOR_API_KEY`）；WhatsApp 和 Viber 在 `/whatsapp/webhook` 和 `/viber/webhook` 接收 webhook（发布端口 5273 和 5277）。
 
 ---
 
@@ -383,7 +398,7 @@ docker network create quorum-net
 在 `.env` 中设置配置文件，以便直接运行 `docker compose up -d`：
 
 ```env
-COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,telegram,gui
+COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,gui
 ```
 
 或显式传入：
@@ -392,7 +407,7 @@ COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,telegram,gui
 docker compose --profile orchestrator --profile memory --profile gui up -d
 ```
 
-可用配置文件：`orchestrator`、`memory`、`mcp`、`postgres`、`telegram`、`ha`、`mic`、`gui`、`stt-tts`、`mcp-manager`、`playwright`、`joplin`、`auth`、`email`、`matrix`、`discord`、`irc`、`whatsapp`、`slack`、`signal`、`viber`、`graph`
+可用配置文件：`orchestrator`（含聊天桥接器）、`memory`、`mcp`、`postgres`、`ha`、`mic`、`gui`、`stt-tts`、`mcp-manager`、`playwright`、`joplin`、`auth`、`email`、`graph`、`bridge`（仅聊天桥接器，例如用于卫星节点）、`signal`（signal-cli 辅助容器）
 
 ### 数据目录结构
 
@@ -430,16 +445,9 @@ data/
 | `OPENROUTER_API_KEY` |: | 使用 OpenRouter 时必需 |
 | `OPENAI_API_KEY` |: | 使用 OpenAI 时必需 |
 | `GOOGLE_API_KEY` |: | 使用 Google Gemini 时必需 |
-| `TELEGRAM_BOT_TOKEN` |: | Telegram 桥接器必需 |
-| `TELEGRAM_CHAT_ID` |: | 接受消息的 Telegram 聊天 ID |
-| `NOTIFY_TELEGRAM_CHAT_ID` |: | 任务完成通知的聊天 ID（与 `TELEGRAM_CHAT_ID` 相同时可复用） |
-| `MATRIX_HOMESERVER` |: | Matrix 服务器 URL |
-| `MATRIX_ACCESS_TOKEN` |: | Matrix 机器人访问令牌 |
-| `DISCORD_BOT_TOKEN` |: | Discord 桥接器必需 |
-| `SLACK_BOT_TOKEN` |: | Slack 桥接器必需 |
-| `SLACK_APP_TOKEN` |: | Slack Socket Mode 必需 |
-| `SIGNAL_PHONE` |: | Signal 桥接器的电话号码 |
-| `VIBER_AUTH_TOKEN` |: | Viber 桥接器必需 |
+| 聊天平台密钥（`TELEGRAM_BOT_TOKEN`、`TEAMS_APP_ID` 等） |: | 在 GUI 中设置（设置 → 渠道）；仅在无界面首次启动时写入 `.env`，并与 `BRIDGES` 一起使用（见 *聊天渠道*） |
+| `NOTIFY_TELEGRAM_CHAT_ID` |: | 编排器直接发送 Telegram 通知（`notifications.yaml`）时使用的聊天 ID，适用于不经过桥接器的通知 |
+| `TEAMS_PORT` | `5278` | Teams 端点的发布端口，位于你的 HTTPS 反向代理之后 |
 | `HA_URL` | `http://homeassistant:8123` | Home Assistant 基础 URL |
 | `HA_TOKEN` |: | HA 长期访问令牌 |
 | `IMAP_HOST` |: | Email MCP 的 IMAP 服务器 |
@@ -451,7 +459,7 @@ data/
 | `HU_TOOLS_PORT` | `4300` | hu-tools MCP 端口 |
 | `WHISPER_URL` | `http://whisper-http:8000` | STT 服务 URL |
 | `PIPER_URL` | `http://piper-http:5000` | TTS 服务 URL |
-| `ORCHESTRATOR_API_KEY` |: | 由安装程序自动生成；桥接器的服务间令牌（`AUTH_MODE=local/sso` 时必需） |
+| `ORCHESTRATOR_API_KEY` |: | 由安装程序自动生成；编排器与桥接器之间的服务间令牌（桥接器只有凭此令牌才能获取其 GUI 配置并接收通知） |
 | `CONVERSATION_API_KEY` |: | 由安装程序自动生成；保护 HA `/conversation` 端点（空 = 开放） |
 
 智能体配置：`orchestrator/agents.yaml`。完整文档：`.env.example`。

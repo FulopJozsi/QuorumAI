@@ -20,7 +20,7 @@ A QuorumAI egy moduláris, saját szerveren futtatható, multi-agent AI orchestr
 
 A QuorumAI egy vagy több LLM-ből épít AI-agent csapatot, amely képes beszélgetni, eszközöket használni, emlékezni a történtekre és önállóan cselekedni: teljes egészében saját szerveren, Docker-ben futtatva, egyetlen AI-szolgáltatóhoz sem kötve. Az agensek, skillek, MCP szerverek és ütemezések a háttérben YAML konfigban élnek, de semmit nem kell kézzel szerkeszteni: a GUI Agent Buildere, Skill Editora és MCP Managere mindezt futásidőben, kódmódosítás és újraindítás nélkül létrehozza és módosítja.
 
-**Bárhonnan elérhető.** Az agenseket eléred helyi mikrofonról (openWakeWord ébresztőszó-felismerés, helyi Whisper STT, helyi Piper TTS, természetes szünetfelismeréssel és válasz közbeni megszakítással), Home Assistant Voice PE-ről, vagy nyolc üzenetküldő platformról (Telegram, Matrix, Discord, IRC, WhatsApp, Slack, Signal, Viber), mindegyiken ugyanazzal az emberi jóváhagyási (HITL) folyamattal, felhasználónkénti nyelvváltással és 33 nyelvű felülettel. Egy saját fejlesztésű React/Vite/Tailwind GUI fedi le mindazt, ami nem chat: Agent Builder, Company Diagram élő cégdiagrammal, Skill Editor saját piactérrel, Kanban feladattábla, Szívverés-ütemező nézet cron job kezeléssel, Tudásbázis, Hang Stúdió, MCP Manager, valamint Megfigyelhetőség/Beállítások képernyők (providerek, observability trace-ek, tudásgráf, AI Act megfelelőségi állapot, licenc szint). Egy OpenAI-kompatibilis `POST /v1/chat/completions` végpont is elérhető, amellyel bármelyik meglévő OpenAI kliens közvetlenül tud beszélni egy QuorumAI agenssel.
+**Bárhonnan elérhető.** Az agenseket eléred helyi mikrofonról (openWakeWord ébresztőszó-felismerés, helyi Whisper STT, helyi Piper TTS, természetes szünetfelismeréssel és válasz közbeni megszakítással), Home Assistant Voice PE-ről, vagy tíz üzenetküldő platformról (Telegram, Discord, Slack, Microsoft Teams, Google Chat, Matrix, WhatsApp, Viber, Signal, IRC), amelyeket egyetlen bridge-konténer szolgál ki, és a GUI-ban kapcsolhatók be, mindegyiken ugyanazzal az emberi jóváhagyási (HITL) folyamattal, felhasználónkénti nyelvváltással és 33 nyelvű felülettel. Egy saját fejlesztésű React/Vite/Tailwind GUI fedi le mindazt, ami nem chat: Agent Builder, Company Diagram élő cégdiagrammal, Skill Editor saját piactérrel, Kanban feladattábla, Szívverés-ütemező nézet cron job kezeléssel, Tudásbázis, Hang Stúdió, MCP Manager, valamint Megfigyelhetőség/Beállítások képernyők (providerek, observability trace-ek, tudásgráf, AI Act megfelelőségi állapot, licenc szint). Egy OpenAI-kompatibilis `POST /v1/chat/completions` végpont is elérhető, amellyel bármelyik meglévő OpenAI kliens közvetlenül tud beszélni egy QuorumAI agenssel.
 
 **Bármilyen LLM, agentenként.** Minden agens providere és modellje külön-külön, az `agents.yaml`-ban van beállítva. A helyi futtatókörnyezetekhez (Ollama, llama.cpp, LM Studio, vLLM, Docker Model Runner, Unsloth Studio) egyáltalán nem kell API kulcs; az Anthropic, OpenAI, Google Gemini, OpenRouter, Grok, DeepSeek, Mistral, Together AI, Fireworks AI, Zhipu/Z.AI, Eden AI és NVIDIA NIM cserélhető felhő-providerként támogatott. A provider poolok terhelést osztanak el azonos helyi szerverek között, egy konfigurálható fallback lánc pedig cooldown-nal életben tartja a beszélgetést, ha az egyik provider meghibásodik.
 
@@ -317,20 +317,35 @@ Linux / macOS rendszeren `sudo`-val futtasd a fájljogosultságok megőrzéséhe
 
 ---
 
-## Bridge-ek
+## Chat-csatornák
 
-| Bridge | Transport | Compose profil |
+Minden chat-platform egyetlen konténerben (`bridge`) fut, amely az orchestratorral együtt indul. Egy platformot a GUI-ban kapcsolsz be és állítasz be (**Beállítások → Csatornák**): a titkokat titkosítva tároljuk, és többé nem jelennek meg; mentéskor csak a változott platform indul újra. Minden platformon ugyanazok a parancsok (`/help`, `/new`, `/agent`, `/model`, `/approve`, `/reject`, `/status`, `/language`, `/link`, …; `!` a `/` helyett, ahol a platformnak nincs perjeles parancsa), és 33 felületi nyelv.
+
+| Platform | Kapcsolat | Jóváhagyás |
 |---|---|---|
-| Telegram | Bot API, async (python-telegram-bot) | `telegram` |
-| Matrix | matrix-nio, szoba-szintű | `matrix` |
-| Discord | discord.py, slash commandok | `discord` |
-| IRC | irc3 asyncio, több csatorna | `irc` |
-| WhatsApp | Meta Cloud API webhook | `whatsapp` |
-| Slack | slack-bolt Socket Mode | `slack` |
-| Signal | signal-cli REST API polling | `signal` |
-| Viber | FastAPI webhook, billentyűzet gombok | `viber` |
+| Telegram | Bot API | gombok |
+| Discord | discord.py, perjeles parancsok | gombok |
+| Slack | Socket Mode | gombok |
+| Microsoft Teams | Bot Framework, nyilvános HTTPS-végpont | Adaptive Card gombok |
+| Google Chat | Cloud Pub/Sub pull, nyilvános végpont nélkül | `!approve` / `!reject` |
+| Matrix | matrix-nio | `!approve` / `!reject` |
+| WhatsApp | Meta Cloud API webhook | gombok |
+| Viber | REST webhook | billentyűzet |
+| Signal | signal-cli REST API (mellékkonténer, telepítőmodul: `signal-cli`) | `!approve` / `!reject` |
+| IRC | asyncio kliens | `!approve` / `!reject` |
 
-Minden bridge rendelkezik `/notify` (push értesítések az orchestratortól) és `/health` (életjel) végponttal, és támogatja a küldők és csatornák engedélylistáját. A Telegram és a GUI egyaránt támogatja a HITL `/approve` folyamatot. Az összes bridge támogatja a felhasználónkénti nyelvváltást a `/language` paranccsal; a beállítás PostgreSQL-ben tárolódik és container-újraindítás után is megmarad.
+- **A chat-fiók a felhasználóhoz kötve.** A **Beállítások → Saját csatornáim** fülön minden felhasználó egyszer használatos kóddal köti össze a chat-fiókjait (`/link 12345678`, 10 percig érvényes). Az összekötött fiók a felhasználó szerepköreivel jár el, így az `allowed_roles` chaten is érvényes, a jóváhagyásai pedig a felhasználó nevével kerülnek az AI Act auditláncba. Platformonként az admin dönti el, hogy a nem összekötött fiókok vendégként (szerepkör nélkül) beszélhetnek-e, vagy előbb össze kell kötniük. Az IRC-nick nem ellenőrzött, ezért IRC-fiók nem köthető össze. A fiók összekötés előtt gyűjtött emlékei ugyanitt átvehetők (előnézettel, visszavonhatatlanul).
+- **Személyes értesítések.** Mindenki maga választja ki, mely események (jóváhagyási kérés, kész feladat, sikertelen feladat, ágensüzenet) érkezzenek hozzá privát üzenetben, melyik összekötött platformra, és csendes órákat állíthat be (akkor csak a jóváhagyási kérések jönnek át). Privát jóváhagyási kérés Telegramra, Discordra, Slackre és Teamsre megy, ahol a gombok magukkal viszik a beszélgetést.
+- **Szerkesztés.** A `chat-edit` eszközforrással egy ágens lecserélheti a korábbi saját üzenetét Telegramon, Discordon, Slacken, Matrixon, Google Chaten és Teamsen.
+- **A Microsoft Teamshez** single-tenant Azure Bot kell (új multi-tenant bot 2025. július 31. óta nem regisztrálható) és egy nyilvános HTTPS-cím. A bridge ehhez az 5278-as portot publikálja; egy reverse proxy változatlan úttal továbbítja a Teams-végpontot, például nginx-szel:
+  ```nginx
+  location /teams/messages { proxy_pass http://127.0.0.1:5278; }
+  ```
+  Az Azure Bot üzenetvégpontja ekkor `https://<a-címed>/teams/messages`. A GUI felsorolja a lépéseket, és letölti a Teams-alkalmazáscsomagot (manifest és ikonok) a kitöltött App ID-val. Minden kérést a Bot Framework aláírókulcsaival ellenőrzünk.
+- **A Google Chathez** nem kell nyilvános cím: a Chat-alkalmazás a Cloud Pub/Sub-ba küldi az eseményeit, a bridge service accounttal húzza le őket. A GUI felsorolja a hat beállítási lépést.
+- **Fej nélküli telepítés** (Ansible, CI): az első indulás előtt írd a `.env`-be a `BRIDGES=telegram` sort (vesszővel elválasztott platformok) és a platform kulcsait (a nevük a `.env.example` *Chat-csatornák* szakaszában); az orchestrator ezeket egyszer átveszi a GUI-beállításba. Vagy hívd a `PUT /bridges/<platform>` végpontot admin tokennel.
+
+Az orchestrator a platformokat a `http://bridge:5280/<platform>/notify` címen éri el, csak service tokennel (`ORCHESTRATOR_API_KEY`); a WhatsApp és a Viber a webhookjait a `/whatsapp/webhook` és a `/viber/webhook` úton kapja (publikált portok: 5273 és 5277).
 
 ---
 
@@ -419,7 +434,7 @@ docker network create quorum-net
 A `.env`-ben beállítva, hogy a sima `docker compose up -d` is működjön:
 
 ```env
-COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,telegram,gui
+COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,gui
 ```
 
 Vagy explicit megadással:
@@ -428,7 +443,7 @@ Vagy explicit megadással:
 docker compose --profile orchestrator --profile memory --profile gui up -d
 ```
 
-Elérhető profilok: `orchestrator`, `memory`, `mcp`, `postgres`, `telegram`, `ha`, `mic`, `gui`, `stt-tts`, `mcp-manager`, `playwright`, `joplin`, `auth`, `email`, `matrix`, `discord`, `irc`, `whatsapp`, `slack`, `signal`, `viber`, `graph`
+Elérhető profilok: `orchestrator` (a chat-bridge-dzsel együtt), `memory`, `mcp`, `postgres`, `ha`, `mic`, `gui`, `stt-tts`, `mcp-manager`, `playwright`, `joplin`, `auth`, `email`, `graph`, `bridge` (csak a chat-bridge, pl. szatellit gépen), `signal` (a signal-cli mellékkonténer)
 
 ### Data könyvtár felépítése
 
@@ -459,9 +474,9 @@ Támogatott felülíró változók:
 | `QUORUM_LICENSE_KEY` | A kötelező licenckulcs (30 napos ingyenes trial: https://license.quorumai.eu). |
 | `QUORUM_INDUSTRY_PACK` | Csomag id (`agency`, `devops`, `legal`, `education`, `foundation`; többhöz vesszővel elválasztva) vagy `none`. |
 | `QUORUM_ORCHESTRATOR_URL` | Csak satellite módban: a távoli orchestrator URL-je. |
-| Bármelyik másik `.env` kulcs (pl. `POSTGRES_PASSWORD`, `TELEGRAM_BOT_TOKEN`, `ANTHROPIC_API_KEY`, `ORCHESTRATOR_API_KEY`, …) | Ha a `.env`-ben szereplő **pontosan ugyanolyan nevű** változót exportálod, az kitölti azt a kérdést: ez minden modul env-változójára és minden LLM provider-kulcsra igaz, nem csak a fent felsoroltakra. |
+| Bármelyik másik `.env` kulcs (pl. `POSTGRES_PASSWORD`, `ANTHROPIC_API_KEY`, `ORCHESTRATOR_API_KEY`, …) | Ha a `.env`-ben szereplő **pontosan ugyanolyan nevű** változót exportálod, az kitölti azt a kérdést: ez minden modul env-változójára és minden LLM provider-kulcsra igaz, nem csak a fent felsoroltakra. |
 
-Modul-id-k a `QUORUM_MODULES`-hez: `orchestrator`, `memory`, `mcp`, `postgres`, `gui`, `stt-tts`, `telegram`, `matrix`, `discord`, `irc`, `whatsapp`, `slack`, `signal`, `viber`, `mic`, `ha`, `email`, `graph`, `auth`, `mcp-manager`, `playwright`, `joplin`, `atlassian`, `google-workspace`, `crm`, `jog-hu`, `jog-hu-host`, `grafana-mcp`, `uptime-kuma-mcp`, `hyperframes`, `global-news`, `world-weather`, `bash-mcp`, `bash-mcp-host`.
+Modul-id-k a `QUORUM_MODULES`-hez: `orchestrator`, `memory`, `mcp`, `postgres`, `gui`, `stt-tts`, `omnivoice`, `bridge`, `signal-cli`, `mic`, `ha`, `email`, `graph`, `auth`, `mcp-manager`, `playwright`, `joplin`, `atlassian`, `google-workspace`, `crm`, `jog-hu`, `jog-hu-host`, `grafana-mcp`, `uptime-kuma-mcp`, `hyperframes`, `global-news`, `world-weather`, `lean`, `bash-mcp`, `bash-mcp-host`. A chat-platformok nem modulok: a GUI-ban kapcsolhatók be (lásd *Chat-csatornák*); a `bridge` csak szatellit géphez kell.
 
 Példa Ansible task egy vadonatúj VM-en:
 
@@ -473,13 +488,19 @@ Példa Ansible task egy vadonatúj VM-en:
   environment:
     QUORUM_INSTALL_DIR: /opt/quorum
     QUORUM_MODE: full
-    QUORUM_MODULES: "orchestrator,memory,mcp,postgres,gui,telegram"
+    QUORUM_MODULES: "orchestrator,memory,mcp,postgres,gui"
     QUORUM_LICENSE_KEY: "{{ quorum_license_key }}"
     POSTGRES_PASSWORD: "{{ quorum_postgres_password }}"
     ANTHROPIC_API_KEY: "{{ quorum_anthropic_api_key }}"
-    TELEGRAM_BOT_TOKEN: "{{ quorum_telegram_bot_token }}"
-    TELEGRAM_CHAT_ID: "{{ quorum_telegram_chat_id }}"
     QUORUM_INDUSTRY_PACK: none
+
+- name: Telegram-csatorna, az első induláskor átkerül a GUI-beállításba
+  blockinfile:
+    path: /opt/quorum/.env
+    block: |
+      BRIDGES=telegram
+      TELEGRAM_BOT_TOKEN={{ quorum_telegram_bot_token }}
+      TELEGRAM_CHAT_ID={{ quorum_telegram_chat_id }}
 ```
 
 A telepítő sosem futtatja le saját magától a `docker compose up -d`-t, ha a stdin nem terminál: helyette kiírja a fájlokat és a pontos, kézi indítási parancsot, tehát egy rákövetkező Ansible tasknak kell explicit módon lefuttatnia a `docker network create quorum-net` és `docker compose up -d` parancsokat a telepítési könyvtárban.
@@ -506,16 +527,9 @@ Másold a `.env.example`-t `.env`-be és töltsd ki, amire szükséged van. A `.
 | `OPENROUTER_API_KEY` |: | OpenRouter esetén szükséges |
 | `OPENAI_API_KEY` |: | OpenAI esetén szükséges |
 | `GOOGLE_API_KEY` |: | Google Gemini esetén szükséges |
-| `TELEGRAM_BOT_TOKEN` |: | Telegram bridge-hez szükséges |
-| `TELEGRAM_CHAT_ID` |: | Fogadott üzenetek chat ID-ja |
+| Chat-platformok kulcsai (`TELEGRAM_BOT_TOKEN`, `TEAMS_APP_ID`, …) |: | A GUI-ban állítandó (Beállítások → Csatornák); a `.env`-ben csak fej nélküli első induláshoz, a `BRIDGES`-szel együtt (lásd *Chat-csatornák*) |
 | `NOTIFY_TELEGRAM_CHAT_ID` |: | Chat ID feladat-kész értesítésekhez (ha ugyanaz, mint `TELEGRAM_CHAT_ID`) |
-| `MATRIX_HOMESERVER` |: | Matrix szerver URL |
-| `MATRIX_ACCESS_TOKEN` |: | Matrix bot hozzáférési token |
-| `DISCORD_BOT_TOKEN` |: | Discord bridge-hez szükséges |
-| `SLACK_BOT_TOKEN` |: | Slack bridge-hez szükséges |
-| `SLACK_APP_TOKEN` |: | Slack Socket Mode-hoz szükséges |
-| `SIGNAL_PHONE` |: | Telefonszám a Signal bridge-hez |
-| `VIBER_AUTH_TOKEN` |: | Viber bridge-hez szükséges |
+| `TEAMS_PORT` | `5278` | A Teams-végpont publikált portja, a HTTPS reverse proxy mögött |
 | `HA_URL` | `http://homeassistant:8123` | Home Assistant alap URL |
 | `HA_TOKEN` |: | HA Long-Lived Access Token |
 | `IMAP_HOST` |: | IMAP szerver az Email MCP-hez |
@@ -527,7 +541,7 @@ Másold a `.env.example`-t `.env`-be és töltsd ki, amire szükséged van. A `.
 | `HU_TOOLS_PORT` | `4300` | hu-tools MCP port |
 | `WHISPER_URL` | `http://whisper-http:8000` | STT service URL |
 | `PIPER_URL` | `http://piper-http:5000` | TTS service URL |
-| `ORCHESTRATOR_API_KEY` |: | A telepítő automatikusan generálja; service-to-service token bridge-ekhez (szükséges `AUTH_MODE=local/sso` esetén) |
+| `ORCHESTRATOR_API_KEY` |: | A telepítő automatikusan generálja; service-to-service token az orchestrator és a bridge között (a bridge csak ezzel kéri le a GUI-beállítását és fogad értesítést) |
 | `CONVERSATION_API_KEY` |: | A telepítő automatikusan generálja; védi a HA `/conversation` végpontot (üres = nyílt) |
 
 Az agensek konfigurációja az `orchestrator/agents.yaml` fájlban történik: nem a `.env`-ben.

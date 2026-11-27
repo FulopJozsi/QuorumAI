@@ -20,7 +20,7 @@ QuorumAI är ett modulärt, självhostat multi-agent AI-orkestreringssystem bygg
 
 QuorumAI omvandlar en eller flera LLM:er till ett team av AI-agenter som kan:
 
-- Svara på frågor, läsa nyheter och styra smarta hemenheter: utlöst via mikrofon, Telegram, Matrix, Discord, Slack, Signal, WhatsApp, Viber eller IRC.
+- Svara på frågor, läsa nyheter och styra smarta hemenheter: utlöst via mikrofon eller tio chattplattformar (Telegram, Discord, Slack, Microsoft Teams, Google Chat, Matrix, WhatsApp, Viber, Signal, IRC), som betjänas av en enda bryggcontainer och slås på i GUI:t.
 - Delegera arbete mellan specialiserade roller (VD, utvecklare, försäljning) och upprätthålla långtidsminne mellan sessioner med Qdrant vektorsökning.
 - Utföra uppgifter autonomt via en heartbeat-schemaläggare, begära mänskligt godkännande vid behov (HITL) och exponera varje extern förmåga som en MCP-server (Model Context Protocol).
 
@@ -295,20 +295,35 @@ På Linux / macOS kör med `sudo` för att bevara filägare. På Windows behövs
 
 ---
 
-## Bryggor
+## Chattkanaler
 
-| Brygga | Transport | Compose-profil |
+Alla chattplattformar körs i en enda container (`bridge`), som startar tillsammans med orkestratorn. Du slår på en plattform och anger dess inloggningsuppgifter i GUI:t (**Inställningar → Kanaler**): hemligheter lagras krypterade och visas aldrig igen, och när du sparar startas bara den plattform om som har ändrats. Alla plattformar har samma kommandon (`/help`, `/new`, `/agent`, `/model`, `/approve`, `/reject`, `/status`, `/language`, `/link`, …; `!` i stället för `/` där plattformen saknar slash-kommandon) och 33 gränssnittsspråk.
+
+| Plattform | Anslutning | Godkännande |
 |---|---|---|
-| Telegram | Bot API, async (python-telegram-bot) | `telegram` |
-| Matrix | matrix-nio, rumsnivå | `matrix` |
-| Discord | discord.py, slash-kommandon | `discord` |
-| IRC | irc3 asyncio, multi-kanal | `irc` |
-| WhatsApp | Meta Cloud API webhook | `whatsapp` |
-| Slack | slack-bolt Socket Mode | `slack` |
-| Signal | signal-cli REST API polling | `signal` |
-| Viber | FastAPI webhook, tangentbordsknappar | `viber` |
+| Telegram | Bot API | knappar |
+| Discord | discord.py, slash-kommandon | knappar |
+| Slack | Socket Mode | knappar |
+| Microsoft Teams | Bot Framework, offentlig HTTPS-slutpunkt | Adaptive Card-knappar |
+| Google Chat | Cloud Pub/Sub pull, ingen offentlig slutpunkt | `!approve` / `!reject` |
+| Matrix | matrix-nio | `!approve` / `!reject` |
+| WhatsApp | Meta Cloud API webhook | knappar |
+| Viber | REST-webhook | tangentbord |
+| Signal | signal-cli REST API (sidocontainer, installationsmodul `signal-cli`) | `!approve` / `!reject` |
+| IRC | asyncio-klient | `!approve` / `!reject` |
 
-Varje brygga exponerar `/notify` (för push-notifieringar från orkestratorn) och `/health` (livstidskontroll), och stöder tillåtlistor för avsändare och kanaler. Telegram och GUI stöder även HITL `/approve`-flödet. Alla bryggor stöder per-användare språkbyte via kommandot `/language`; inställningen sparas i PostgreSQL och överlever omstart av containrar.
+- **Chattkonton kopplade till användare.** Under **Inställningar → Mina kanaler** kopplar varje användare sina chattkonton med en engångskod (`/link 12345678`, giltig i 10 minuter). Ett kopplat konto agerar med användarens roller, så `allowed_roles` gäller även i chatten, och kontots godkännanden loggas under användarens namn i AI Act-revisionskedjan. För varje plattform avgör administratören om okopplade konton får chatta som gäster (utan roller) eller först måste kopplas. IRC-nick verifieras inte, så IRC-konton kan inte kopplas. Minnen som ett konto samlat innan det kopplades kan tas över från samma sida (med förhandsgranskning; går inte att ångra).
+- **Personliga notifieringar.** Varje användare väljer vilka händelser (godkännandebegäran, uppgift klar, uppgift misslyckad, agentmeddelande) som ska nå hen som privat meddelande och på vilken kopplad plattform, och kan ställa in tysta timmar (då kommer bara godkännandebegäranden fram). Privata godkännandebegäranden skickas till Telegram, Discord, Slack och Teams, där knapparna bär med sig konversationen.
+- **Redigering.** Med verktygskällan `chat-edit` kan en agent ersätta sitt eget tidigare meddelande på Telegram, Discord, Slack, Matrix, Google Chat och Teams.
+- **Microsoft Teams** kräver en single-tenant Azure Bot (nya multi-tenant-botar kan inte registreras sedan 31 juli 2025) och en offentlig HTTPS-adress. Bryggan publicerar port 5278 för detta; en omvänd proxy vidarebefordrar Teams-slutpunkten oförändrad, till exempel med nginx:
+  ```nginx
+  location /teams/messages { proxy_pass http://127.0.0.1:5278; }
+  ```
+  Azure-bottens meddelandeslutpunkt blir då `https://<din-adress>/teams/messages`. GUI:t listar stegen och laddar ned Teams-apppaketet (manifest och ikoner) med ditt App ID ifyllt. Varje begäran kontrolleras mot Bot Frameworks signeringsnycklar.
+- **Google Chat** kräver ingen offentlig adress: Chat-appen publicerar sina händelser till Cloud Pub/Sub och bryggan hämtar dem med ett tjänstekonto. GUI:t listar de sex konfigurationsstegen.
+- **Headless-installation** (Ansible, CI): lägg före första starten in `BRIDGES=telegram` (kommaseparerade plattformar) och plattformens nycklar i `.env` (namnen finns i `.env.example`, avsnittet *Chattkanaler*); orkestratorn för över dem till GUI-inställningarna en gång. Eller anropa `PUT /bridges/<platform>` med administratörstoken.
+
+Orkestratorn når plattformarna på `http://bridge:5280/<platform>/notify`, endast med tjänstetoken (`ORCHESTRATOR_API_KEY`); WhatsApp och Viber tar emot sina webhooks på `/whatsapp/webhook` och `/viber/webhook` (publicerade portar 5273 och 5277).
 
 ---
 
@@ -385,7 +400,7 @@ docker network create quorum-net
 Ange profiler i `.env` så att vanlig `docker compose up -d` fungerar:
 
 ```env
-COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,telegram,gui
+COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,gui
 ```
 
 Eller ange dem explicit:
@@ -394,7 +409,7 @@ Eller ange dem explicit:
 docker compose --profile orchestrator --profile memory --profile gui up -d
 ```
 
-Tillgängliga profiler: `orchestrator`, `memory`, `mcp`, `postgres`, `telegram`, `ha`, `mic`, `gui`, `stt-tts`, `mcp-manager`, `playwright`, `joplin`, `auth`, `email`, `matrix`, `discord`, `irc`, `whatsapp`, `slack`, `signal`, `viber`, `graph`
+Tillgängliga profiler: `orchestrator` (med chattbryggan), `memory`, `mcp`, `postgres`, `ha`, `mic`, `gui`, `stt-tts`, `mcp-manager`, `playwright`, `joplin`, `auth`, `email`, `graph`, `bridge` (endast chattbryggan, t.ex. på en satellit), `signal` (signal-cli-sidocontainern)
 
 ### Datakatalogstruktur
 
@@ -432,16 +447,9 @@ Kopiera `.env.example` till `.env` och fyll i det du behöver. `.env.example`-fi
 | `OPENROUTER_API_KEY` |: | Krävs för OpenRouter |
 | `OPENAI_API_KEY` |: | Krävs för OpenAI |
 | `GOOGLE_API_KEY` |: | Krävs för Google Gemini |
-| `TELEGRAM_BOT_TOKEN` |: | Krävs för Telegram-brygga |
-| `TELEGRAM_CHAT_ID` |: | Telegram-chatt-ID att ta emot meddelanden från |
-| `NOTIFY_TELEGRAM_CHAT_ID` |: | Chatt-ID för uppgiftsslutförandenotifieringar (samma som `TELEGRAM_CHAT_ID` om identiskt) |
-| `MATRIX_HOMESERVER` |: | Matrix-server-URL |
-| `MATRIX_ACCESS_TOKEN` |: | Matrix-bot-åtkomsttoken |
-| `DISCORD_BOT_TOKEN` |: | Krävs för Discord-brygga |
-| `SLACK_BOT_TOKEN` |: | Krävs för Slack-brygga |
-| `SLACK_APP_TOKEN` |: | Krävs för Slack Socket Mode |
-| `SIGNAL_PHONE` |: | Telefonnummer för Signal-brygga |
-| `VIBER_AUTH_TOKEN` |: | Krävs för Viber-brygga |
+| Nycklar för chattplattformar (`TELEGRAM_BOT_TOKEN`, `TEAMS_APP_ID`, …) |: | Anges i GUI:t (Inställningar → Kanaler); i `.env` endast vid en headless första start, tillsammans med `BRIDGES` (se *Chattkanaler*) |
+| `NOTIFY_TELEGRAM_CHAT_ID` |: | Chatt-ID för orkestratorns direkta Telegram-notifieringar (`notifications.yaml`), när de inte går via bryggan |
+| `TEAMS_PORT` | `5278` | Publicerad port för Teams-slutpunkten, bakom din omvända HTTPS-proxy |
 | `HA_URL` | `http://homeassistant:8123` | Home Assistant bas-URL |
 | `HA_TOKEN` |: | HA långlivad åtkomsttoken |
 | `IMAP_HOST` |: | IMAP-server för Email MCP |
@@ -453,7 +461,7 @@ Kopiera `.env.example` till `.env` och fyll i det du behöver. `.env.example`-fi
 | `HU_TOOLS_PORT` | `4300` | hu-tools MCP-port |
 | `WHISPER_URL` | `http://whisper-http:8000` | STT-tjänst-URL |
 | `PIPER_URL` | `http://piper-http:5000` | TTS-tjänst-URL |
-| `ORCHESTRATOR_API_KEY` |: | Genereras automatiskt av installationsprogrammet; tjänst-till-tjänst-token för bryggor (krävs vid `AUTH_MODE=local/sso`) |
+| `ORCHESTRATOR_API_KEY` |: | Genereras automatiskt av installationsprogrammet; tjänst-till-tjänst-token mellan orkestratorn och bryggan (bryggan hämtar sin GUI-konfiguration och tar emot notifieringar endast med den) |
 | `CONVERSATION_API_KEY` |: | Genereras automatiskt av installationsprogrammet; skyddar HA-slutpunkten `/conversation` (tom = öppen) |
 
 Agenter konfigureras i `orchestrator/agents.yaml`: inte i `.env`.

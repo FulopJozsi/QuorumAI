@@ -20,7 +20,7 @@ QuorumAI는 LangGraph 기반의 모듈식 자체 호스팅 멀티 에이전트 A
 
 QuorumAI는 하나 이상의 LLM을 AI 에이전트 팀으로 변환합니다. 이 팀은 다음을 수행할 수 있습니다:
 
-- 질문에 답하고, 뉴스를 읽고, 스마트홈 장치를 제어: 마이크, Telegram, Matrix, Discord, Slack, Signal, WhatsApp, Viber 또는 IRC를 통해 트리거.
+- 질문에 답하고, 뉴스를 읽고, 스마트홈 장치를 제어: 마이크 또는 10개 채팅 플랫폼(Telegram, Discord, Slack, Microsoft Teams, Google Chat, Matrix, WhatsApp, Viber, Signal, IRC)을 통해 트리거. 채팅 플랫폼은 하나의 브리지 컨테이너에서 실행되며 GUI에서 활성화합니다.
 - 전문 역할(CEO, 개발자, 영업) 간에 작업을 위임하고 Qdrant 벡터 검색을 사용해 세션 간 장기 기억 유지.
 - 하트비트 스케줄러를 통한 자율적 작업 실행, 필요 시 인간 승인 요청(HITL), 모든 외부 기능을 MCP(모델 컨텍스트 프로토콜) 서버로 노출.
 
@@ -294,20 +294,35 @@ Linux / macOS에서는 파일 소유권을 보존하기 위해 `sudo`로 실행�
 
 ---
 
-## 브리지
+## 채팅 채널
 
-| 브리지 | 전송 방식 | Compose 프로파일 |
+모든 채팅 플랫폼은 하나의 컨테이너(`bridge`)에서 실행되며, 오케스트레이터와 함께 시작됩니다. 플랫폼 활성화와 인증 정보 입력은 GUI(**설정 → 채널**)에서 합니다. 비밀 값은 암호화되어 저장되고 다시 표시되지 않으며, 저장하면 변경된 플랫폼만 다시 시작됩니다. 모든 플랫폼에서 같은 명령(`/help`, `/new`, `/agent`, `/model`, `/approve`, `/reject`, `/status`, `/language`, `/link`, …; 슬래시 명령이 없는 플랫폼에서는 `/` 대신 `!`)과 33개 UI 언어를 사용할 수 있습니다.
+
+| 플랫폼 | 연결 방식 | 승인 |
 |---|---|---|
-| Telegram | Bot API, async (python-telegram-bot) | `telegram` |
-| Matrix | matrix-nio, 방 단위 | `matrix` |
-| Discord | discord.py, 슬래시 명령 | `discord` |
-| IRC | irc3 asyncio, 다중 채널 | `irc` |
-| WhatsApp | Meta Cloud API webhook | `whatsapp` |
-| Slack | slack-bolt Socket Mode | `slack` |
-| Signal | signal-cli REST API 폴링 | `signal` |
-| Viber | FastAPI webhook, 키보드 버튼 | `viber` |
+| Telegram | Bot API | 버튼 |
+| Discord | discord.py, 슬래시 명령 | 버튼 |
+| Slack | Socket Mode | 버튼 |
+| Microsoft Teams | Bot Framework, 공개 HTTPS 엔드포인트 | Adaptive Card 버튼 |
+| Google Chat | Cloud Pub/Sub pull, 공개 엔드포인트 불필요 | `!approve` / `!reject` |
+| Matrix | matrix-nio | `!approve` / `!reject` |
+| WhatsApp | Meta Cloud API webhook | 버튼 |
+| Viber | REST webhook | 키보드 |
+| Signal | signal-cli REST API (사이드 컨테이너, 설치 프로그램 모듈 `signal-cli`) | `!approve` / `!reject` |
+| IRC | asyncio 클라이언트 | `!approve` / `!reject` |
 
-모든 브리지가 `/notify` (오케스트레이터의 푸시 알림)와 `/health` (라이브니스 체크)를 노출하며, 발신자 및 채널 허용 목록을 지원합니다. Telegram과 GUI는 HITL `/approve` 플로우도 지원합니다. 모든 브리지는 `/language` 명령을 통한 사용자별 언어 전환을 지원하며 설정은 PostgreSQL에 저장되어 컨테이너 재시작 후에도 유지됩니다.
+- **채팅 계정을 사용자와 연결.** **설정 → 내 채널**에서 각 사용자는 일회용 코드(`/link 12345678`, 10분간 유효)로 자신의 채팅 계정을 연결합니다. 연결된 계정은 해당 사용자의 역할로 동작하므로 `allowed_roles`가 채팅에서도 적용되고, 승인은 AI Act 감사 체인에 사용자 이름으로 기록됩니다. 연결되지 않은 계정이 게스트(역할 없음)로 채팅할 수 있는지, 아니면 먼저 연결해야 하는지는 관리자가 플랫폼별로 정합니다. IRC 닉네임은 검증되지 않으므로 IRC 계정은 연결할 수 없습니다. 연결 전에 계정이 쌓은 기억은 같은 페이지에서 가져올 수 있습니다(미리 보기 제공, 되돌릴 수 없음).
+- **개인 알림.** 각 사용자는 어떤 이벤트(승인 요청, 작업 완료, 작업 실패, 에이전트 메시지)를 연결된 어느 플랫폼에서 개인 메시지로 받을지 선택하고, 방해 금지 시간을 설정할 수 있습니다(그 시간에는 승인 요청만 전달됩니다). 개인 승인 요청은 Telegram, Discord, Slack, Teams로 전송되며, 버튼을 누르면 대화가 그대로 이어집니다.
+- **편집.** `chat-edit` 도구 소스를 사용하면 에이전트가 Telegram, Discord, Slack, Matrix, Google Chat, Teams에서 자신이 이전에 보낸 메시지를 교체할 수 있습니다.
+- **Microsoft Teams**에는 단일 테넌트 Azure Bot(2025년 7월 31일 이후 새 다중 테넌트 봇은 등록할 수 없음)과 공개 HTTPS 주소가 필요합니다. 이를 위해 브리지는 포트 5278을 게시하며, 리버스 프록시가 Teams 엔드포인트를 경로 변경 없이 전달합니다. 예를 들어 nginx에서는 다음과 같습니다:
+  ```nginx
+  location /teams/messages { proxy_pass http://127.0.0.1:5278; }
+  ```
+  그러면 Azure Bot의 메시징 엔드포인트는 `https://<your-address>/teams/messages`가 됩니다. GUI에 단계가 안내되며, App ID가 채워진 Teams 앱 패키지(매니페스트와 아이콘)를 내려받을 수 있습니다. 모든 요청은 Bot Framework의 서명 키로 검증됩니다.
+- **Google Chat**에는 공개 주소가 필요 없습니다. Chat 앱이 이벤트를 Cloud Pub/Sub에 게시하고, 브리지가 서비스 계정으로 이를 가져옵니다. GUI에 6단계 설정 과정이 안내됩니다.
+- **헤드리스 설치**(Ansible, CI): 첫 시작 전에 `BRIDGES=telegram`(쉼표로 구분한 플랫폼 목록)과 해당 플랫폼의 키를 `.env`에 넣습니다(키 이름은 `.env.example`의 *Chat channels* 섹션 참고). 오케스트레이터가 이 값들을 한 번 GUI 설정으로 가져옵니다. 또는 관리자 토큰으로 `PUT /bridges/<platform>`을 호출합니다.
+
+오케스트레이터는 서비스 토큰(`ORCHESTRATOR_API_KEY`)을 사용할 때만 `http://bridge:5280/<platform>/notify`로 각 플랫폼에 접근합니다. WhatsApp과 Viber는 `/whatsapp/webhook`과 `/viber/webhook`에서 웹훅을 받습니다(게시 포트 5273과 5277).
 
 ---
 
@@ -384,7 +399,7 @@ docker network create quorum-net
 `.env`에서 프로파일을 설정하면 `docker compose up -d`만으로 실행됩니다:
 
 ```env
-COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,telegram,gui
+COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,gui
 ```
 
 또는 명시적으로 전달:
@@ -393,7 +408,7 @@ COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,telegram,gui
 docker compose --profile orchestrator --profile memory --profile gui up -d
 ```
 
-사용 가능한 프로파일: `orchestrator`, `memory`, `mcp`, `postgres`, `telegram`, `ha`, `mic`, `gui`, `stt-tts`, `mcp-manager`, `playwright`, `joplin`, `auth`, `email`, `matrix`, `discord`, `irc`, `whatsapp`, `slack`, `signal`, `viber`, `graph`
+사용 가능한 프로파일: `orchestrator` (채팅 브리지 포함), `memory`, `mcp`, `postgres`, `ha`, `mic`, `gui`, `stt-tts`, `mcp-manager`, `playwright`, `joplin`, `auth`, `email`, `graph`, `bridge` (채팅 브리지만, 예: 위성 서버에서), `signal` (signal-cli 사이드 컨테이너)
 
 ### 데이터 디렉토리 레이아웃
 
@@ -431,16 +446,9 @@ data/
 | `OPENROUTER_API_KEY` |: | OpenRouter 사용 시 필요 |
 | `OPENAI_API_KEY` |: | OpenAI 사용 시 필요 |
 | `GOOGLE_API_KEY` |: | Google Gemini 사용 시 필요 |
-| `TELEGRAM_BOT_TOKEN` |: | Telegram 브리지에 필요 |
-| `TELEGRAM_CHAT_ID` |: | 메시지를 수락할 Telegram 채팅 ID |
-| `NOTIFY_TELEGRAM_CHAT_ID` |: | 태스크 완료 알림용 채팅 ID (`TELEGRAM_CHAT_ID`와 동일하면 생략 가능) |
-| `MATRIX_HOMESERVER` |: | Matrix 서버 URL |
-| `MATRIX_ACCESS_TOKEN` |: | Matrix 봇 액세스 토큰 |
-| `DISCORD_BOT_TOKEN` |: | Discord 브리지에 필요 |
-| `SLACK_BOT_TOKEN` |: | Slack 브리지에 필요 |
-| `SLACK_APP_TOKEN` |: | Slack Socket Mode에 필요 |
-| `SIGNAL_PHONE` |: | Signal 브리지용 전화번호 |
-| `VIBER_AUTH_TOKEN` |: | Viber 브리지에 필요 |
+| 채팅 플랫폼 키 (`TELEGRAM_BOT_TOKEN`, `TEAMS_APP_ID`, …) |: | GUI(설정 → 채널)에서 설정합니다. `.env`에는 헤드리스 첫 시작 시에만 `BRIDGES`와 함께 넣습니다(*채팅 채널* 참고) |
+| `NOTIFY_TELEGRAM_CHAT_ID` |: | 오케스트레이터가 브리지를 거치지 않고 직접 보내는 Telegram 알림(`notifications.yaml`)용 채팅 ID |
+| `TEAMS_PORT` | `5278` | Teams 엔드포인트의 게시 포트 (HTTPS 리버스 프록시 뒤에 둠) |
 | `HA_URL` | `http://homeassistant:8123` | Home Assistant 기본 URL |
 | `HA_TOKEN` |: | HA 장기 액세스 토큰 |
 | `IMAP_HOST` |: | 이메일 MCP용 IMAP 서버 |
@@ -452,7 +460,7 @@ data/
 | `HU_TOOLS_PORT` | `4300` | hu-tools MCP 포트 |
 | `WHISPER_URL` | `http://whisper-http:8000` | STT 서비스 URL |
 | `PIPER_URL` | `http://piper-http:5000` | TTS 서비스 URL |
-| `ORCHESTRATOR_API_KEY` |: | 설치 프로그램이 자동 생성; 브리지용 서비스 간 토큰 (`AUTH_MODE=local/sso` 시 필요) |
+| `ORCHESTRATOR_API_KEY` |: | 설치 프로그램이 자동 생성; 오케스트레이터와 브리지 사이의 서비스 간 토큰 (브리지는 이 토큰이 있을 때만 GUI 구성을 가져오고 알림을 수락함) |
 | `CONVERSATION_API_KEY` |: | 설치 프로그램이 자동 생성; HA `/conversation` 엔드포인트 보호 (비어 있으면 = 개방) |
 
 에이전트 구성은 `orchestrator/agents.yaml`에 있습니다: `.env`가 아닙니다.

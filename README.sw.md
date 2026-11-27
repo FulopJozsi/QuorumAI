@@ -20,7 +20,7 @@ QuorumAI ni mfumo wa kupanga mawakala wengi wa AI, unaoweza kujihifadhi mwenyewe
 
 QuorumAI hubadilisha LLM moja au zaidi kuwa timu ya mawakala wa AI ambao wanaweza:
 
-- Kujibu maswali, kusoma habari, na kudhibiti vifaa vya nyumba mahiri: ikianzishwa kupitia kipaza sauti, Telegram, Matrix, Discord, Slack, Signal, WhatsApp, Viber, au IRC.
+- Kujibu maswali, kusoma habari, na kudhibiti vifaa vya nyumba mahiri: ikianzishwa kupitia kipaza sauti au majukwaa kumi ya gumzo (Telegram, Discord, Slack, Microsoft Teams, Google Chat, Matrix, WhatsApp, Viber, Signal, IRC), yanayohudumiwa na kontena moja la daraja na kuwashwa kwenye GUI.
 - Kukabidhi kazi kati ya majukumu maalum (Mkurugenzi Mkuu, msanidi programu, mauzo) na kudumisha kumbukumbu ya muda mrefu kati ya vikao kwa kutumia utafutaji wa vektori wa Qdrant.
 - Kutekeleza kazi kwa kujitegemea kupitia kipanga ratiba cha moyo, kuomba idhini ya binadamu inapohitajika (HITL), na kuonyesha uwezo wote wa nje kama seva ya MCP (Itifaki ya Muktadha wa Mfano).
 
@@ -296,20 +296,35 @@ Kwenye Linux / macOS endesha na `sudo` kuhifadhi umiliki wa faili. Kwenye Window
 
 ---
 
-## Madaraja
+## Chaneli za Gumzo
 
-| Daraja | Usafirishaji | Wasifu wa Compose |
+Majukwaa yote ya gumzo yanaendeshwa katika kontena moja (`bridge`), ambalo huanza pamoja na orchestrator. Washa jukwaa na uweke vitambulisho vyake vya kuingia kwenye GUI (**Mipangilio → Chaneli**): siri huhifadhiwa zikiwa zimesimbwa fiche na hazionyeshwi tena, na kuhifadhi huanzisha upya jukwaa lililobadilika pekee. Kila jukwaa lina amri zilezile (`/help`, `/new`, `/agent`, `/model`, `/approve`, `/reject`, `/status`, `/language`, `/link`, …; `!` badala ya `/` pale ambapo jukwaa halina amri za slash) na lugha 33 za kiolesura.
+
+| Jukwaa | Muunganisho | Idhini |
 |---|---|---|
-| Telegram | Bot API, async (python-telegram-bot) | `telegram` |
-| Matrix | matrix-nio, kiwango cha chumba | `matrix` |
-| Discord | discord.py, amri za slash | `discord` |
-| IRC | irc3 asyncio, njia nyingi | `irc` |
-| WhatsApp | Meta Cloud API webhook | `whatsapp` |
-| Slack | slack-bolt Socket Mode | `slack` |
-| Signal | signal-cli REST API polling | `signal` |
-| Viber | FastAPI webhook, vitufe vya kibodi | `viber` |
+| Telegram | Bot API | vitufe |
+| Discord | discord.py, amri za slash | vitufe |
+| Slack | Socket Mode | vitufe |
+| Microsoft Teams | Bot Framework, mwisho wa HTTPS wa umma | vitufe vya Adaptive Card |
+| Google Chat | Cloud Pub/Sub pull, bila mwisho wa umma | `!approve` / `!reject` |
+| Matrix | matrix-nio | `!approve` / `!reject` |
+| WhatsApp | Meta Cloud API webhook | vitufe |
+| Viber | REST webhook | kibodi |
+| Signal | signal-cli REST API (kontena saidizi, moduli ya kisakinishi `signal-cli`) | `!approve` / `!reject` |
+| IRC | mteja wa asyncio | `!approve` / `!reject` |
 
-Kila daraja linaonyesha `/notify` (arifa za kusukuma kutoka kwa mpanga) na `/health` (uhai), na linasaidia orodha nyeupe za watumaji na njia. Telegram na GUI pia zinasaidia mtiririko wa HITL wa `/approve`. Madaraja yote yanasaidia kubadilisha lugha kwa kila mtumiaji kupitia amri ya `/language`; upendeleo huhifadhiwa kwenye PostgreSQL na unabaki baada ya kuanzisha upya kontena.
+- **Akaunti za gumzo zilizounganishwa na watumiaji.** Chini ya **Mipangilio → Chaneli zangu** kila mtumiaji huunganisha akaunti zake za gumzo kwa msimbo wa matumizi ya mara moja (`/link 12345678`, halali kwa dakika 10). Akaunti iliyounganishwa hutenda kwa majukumu ya mtumiaji wake, hivyo `allowed_roles` inatumika pia kwenye gumzo, na idhini zake hurekodiwa kwa jina la mtumiaji katika mnyororo wa ukaguzi wa AI Act. Kwa kila jukwaa, msimamizi huamua kama akaunti zisizounganishwa zinaweza kuzungumza kama wageni (bila majukumu) au lazima ziunganishwe kwanza. Majina ya IRC (nick) hayathibitishwi, kwa hiyo akaunti za IRC haziwezi kuunganishwa. Kumbukumbu ambazo akaunti ilikusanya kabla ya kuunganishwa zinaweza kuhamishwa kutoka ukurasa huohuo (pamoja na onyesho la awali; haiwezi kutenduliwa).
+- **Arifa za kibinafsi.** Kila mtumiaji huchagua matukio yapi (ombi la idhini, kazi imekamilika, kazi imeshindwa, ujumbe wa wakala) yamfikie kama ujumbe wa faragha na kwenye jukwaa lipi lililounganishwa, na anaweza kuweka saa za utulivu (wakati huo maombi ya idhini pekee ndiyo hupita). Maombi ya idhini ya faragha hutumwa kwa Telegram, Discord, Slack na Teams, ambapo vitufe hubeba mazungumzo.
+- **Kuhariri.** Kwa chanzo cha zana `chat-edit`, wakala anaweza kubadilisha ujumbe wake wa awali kwenye Telegram, Discord, Slack, Matrix, Google Chat na Teams.
+- **Microsoft Teams** inahitaji Azure Bot ya single-tenant (boti mpya za multi-tenant haziwezi kusajiliwa tangu 31 Julai 2025) na anwani ya HTTPS ya umma. Daraja huchapisha bandari 5278 kwa ajili yake; proksi ya kinyume (reverse proxy) hupeleka mwisho wa Teams bila kuubadilisha, kwa mfano kwa nginx:
+  ```nginx
+  location /teams/messages { proxy_pass http://127.0.0.1:5278; }
+  ```
+  Mwisho wa ujumbe wa Azure Bot basi ni `https://<anwani-yako>/teams/messages`. GUI inaorodhesha hatua na kupakua kifurushi cha programu ya Teams (manifest na aikoni) kikiwa na App ID yako tayari imejazwa. Kila ombi huthibitishwa kwa funguo za kusaini za Bot Framework.
+- **Google Chat** haihitaji anwani ya umma: programu ya Chat huchapisha matukio yake kwenye Cloud Pub/Sub na daraja huyavuta kwa akaunti ya huduma (service account). GUI inaorodhesha hatua sita za usanidi.
+- **Usakinishaji usio na kiolesura** (Ansible, CI): kabla ya kuanza kwa mara ya kwanza, weka `BRIDGES=telegram` (majukwaa yaliyotenganishwa kwa koma) na funguo za jukwaa kwenye `.env` (majina yako katika `.env.example`, sehemu ya *Chaneli za Gumzo*); orchestrator huzihamishia kwenye mipangilio ya GUI mara moja. Au ita `PUT /bridges/<platform>` kwa tokeni ya msimamizi.
+
+Orchestrator hufikia majukwaa kwenye `http://bridge:5280/<platform>/notify`, kwa tokeni ya huduma pekee (`ORCHESTRATOR_API_KEY`); WhatsApp na Viber hupokea webhook zao kwenye `/whatsapp/webhook` na `/viber/webhook` (bandari zilizochapishwa 5273 na 5277).
 
 ---
 
@@ -386,7 +401,7 @@ docker network create quorum-net
 Weka wasifu katika `.env` ili `docker compose up -d` safi ifanye kazi:
 
 ```env
-COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,telegram,gui
+COMPOSE_PROFILES=orchestrator,memory,mcp,postgres,gui
 ```
 
 Au wapitishe wazi:
@@ -395,7 +410,7 @@ Au wapitishe wazi:
 docker compose --profile orchestrator --profile memory --profile gui up -d
 ```
 
-Wasifu unaopatikana: `orchestrator`, `memory`, `mcp`, `postgres`, `telegram`, `ha`, `mic`, `gui`, `stt-tts`, `mcp-manager`, `playwright`, `joplin`, `auth`, `email`, `matrix`, `discord`, `irc`, `whatsapp`, `slack`, `signal`, `viber`, `graph`
+Wasifu unaopatikana: `orchestrator` (pamoja na daraja la gumzo), `memory`, `mcp`, `postgres`, `ha`, `mic`, `gui`, `stt-tts`, `mcp-manager`, `playwright`, `joplin`, `auth`, `email`, `graph`, `bridge` (daraja la gumzo pekee, k.m. kwenye setilaiti), `signal` (kontena saidizi la signal-cli)
 
 ### Mpangilio wa saraka ya data
 
@@ -433,16 +448,9 @@ Nakili `.env.example` kwenda `.env` na jaza unachohitaji. Faili ya `.env.example
 | `OPENROUTER_API_KEY` |: | Inahitajika kwa OpenRouter |
 | `OPENAI_API_KEY` |: | Inahitajika kwa OpenAI |
 | `GOOGLE_API_KEY` |: | Inahitajika kwa Google Gemini |
-| `TELEGRAM_BOT_TOKEN` |: | Inahitajika kwa daraja la Telegram |
-| `TELEGRAM_CHAT_ID` |: | Kitambulisho cha gumzo la Telegram cha kukubali ujumbe |
-| `NOTIFY_TELEGRAM_CHAT_ID` |: | Kitambulisho cha gumzo kwa arifa za ukamilishaji wa kazi (sawa na `TELEGRAM_CHAT_ID` kama ni moja) |
-| `MATRIX_HOMESERVER` |: | URL ya seva ya Matrix |
-| `MATRIX_ACCESS_TOKEN` |: | Tokeni ya ufikiaji ya boti ya Matrix |
-| `DISCORD_BOT_TOKEN` |: | Inahitajika kwa daraja la Discord |
-| `SLACK_BOT_TOKEN` |: | Inahitajika kwa daraja la Slack |
-| `SLACK_APP_TOKEN` |: | Inahitajika kwa Slack Socket Mode |
-| `SIGNAL_PHONE` |: | Nambari ya simu kwa daraja la Signal |
-| `VIBER_AUTH_TOKEN` |: | Inahitajika kwa daraja la Viber |
+| Funguo za majukwaa ya gumzo (`TELEGRAM_BOT_TOKEN`, `TEAMS_APP_ID`, …) |: | Huwekwa kwenye GUI (Mipangilio → Chaneli); katika `.env` tu kwa kuanza kwa mara ya kwanza bila kiolesura, pamoja na `BRIDGES` (ona *Chaneli za Gumzo*) |
+| `NOTIFY_TELEGRAM_CHAT_ID` |: | Kitambulisho cha gumzo kwa arifa za moja kwa moja za Telegram kutoka kwa orchestrator (`notifications.yaml`), zisipopitia daraja |
+| `TEAMS_PORT` | `5278` | Bandari iliyochapishwa ya mwisho wa Teams, nyuma ya proksi yako ya kinyume ya HTTPS |
 | `HA_URL` | `http://homeassistant:8123` | URL ya msingi ya Home Assistant |
 | `HA_TOKEN` |: | Tokeni ya ufikiaji ya muda mrefu ya HA |
 | `IMAP_HOST` |: | Seva ya IMAP kwa Email MCP |
@@ -454,7 +462,7 @@ Nakili `.env.example` kwenda `.env` na jaza unachohitaji. Faili ya `.env.example
 | `HU_TOOLS_PORT` | `4300` | Bandari ya MCP ya hu-tools |
 | `WHISPER_URL` | `http://whisper-http:8000` | URL ya huduma ya STT |
 | `PIPER_URL` | `http://piper-http:5000` | URL ya huduma ya TTS |
-| `ORCHESTRATOR_API_KEY` |: | Inazalishwa kiotomatiki na kisakinishi; tokeni ya huduma-kwa-huduma kwa madaraja (inahitajika katika `AUTH_MODE=local/sso`) |
+| `ORCHESTRATOR_API_KEY` |: | Inazalishwa kiotomatiki na kisakinishi; tokeni ya huduma-kwa-huduma kati ya orchestrator na daraja (daraja hupata usanidi wake wa GUI na hupokea arifa kwa tokeni hii tu) |
 | `CONVERSATION_API_KEY` |: | Inazalishwa kiotomatiki na kisakinishi; inalinda mwisho wa HA `/conversation` (tupu = wazi) |
 
 Mawakala yanasanidiwa katika `orchestrator/agents.yaml`: si katika `.env`.

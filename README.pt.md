@@ -478,7 +478,7 @@ Pacotes verticais pré-construídos para setores específicos. Cada pacote cont�
 | `legal` | Escritórios de advocacia | Pesquisa de documentos, análise de contratos, pesquisa jurídica húngara |
 | `devops` | Empresas de TI/DevOps | Triagem de incidentes, pesquisa de runbook, AIOps com HITL |
 | `agency` | Agências de marketing e RP | Status de projeto, qualificação de leads, análise de briefs, relatórios de clientes, vídeos de marketing a partir de gravações de tela, vídeo supervisionado em que o produto se apresenta |
-| `education` | Escolas, aprendizado de idiomas, treinamento interno | Prática de recitação com dicas, ensino de matérias a partir de material enviado, acompanhamento do progresso, sessões de voz |
+| `education` | Escolas, aprendizado de idiomas, treinamento interno | Prática de recitação com dicas, ensino de matérias a partir de material enviado, integração de novos funcionários a partir do material da empresa, preparação para exames com plano de revisão e simulado, acompanhamento do progresso, sessões de voz |
 | `foundation` | Qualquer empresa (combinável) | Pesquisa aprofundada, git, revisão de segurança, visualização de dados, criação de skills, verificação de provas Lean 4 |
 
 **Instalação manual:**

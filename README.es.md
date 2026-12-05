@@ -477,7 +477,7 @@ Paquetes verticales preconstruidos para industrias específicas. Cada paquete co
 | `legal` | Despachos de abogados | Búsqueda de documentos, análisis de contratos, búsqueda legal húngara |
 | `devops` | Empresas IT/DevOps | Triaje de incidentes, búsqueda de runbook, AIOps con HITL |
 | `agency` | Agencias de marketing y PR | Estado de proyecto, calificación de leads, análisis de briefs, reporting de clientes, vídeos de marketing a partir de grabaciones de pantalla, vídeo supervisado en el que el producto se presenta a sí mismo |
-| `education` | Escuelas, aprendizaje de idiomas, formación interna | Práctica de recitación con pistas, enseñanza de materias a partir de material subido, seguimiento del progreso, sesiones de voz |
+| `education` | Escuelas, aprendizaje de idiomas, formación interna | Práctica de recitación con pistas, enseñanza de materias a partir de material subido, incorporación de nuevos empleados con material de la empresa, preparación de exámenes con plan de repaso y examen de prueba, seguimiento del progreso, sesiones de voz |
 | `foundation` | Cualquier empresa (combinable) | Investigación profunda, git, revisión de seguridad, visualización de datos, creación de skills, verificación de pruebas Lean 4 |
 
 **Instalación manual:**

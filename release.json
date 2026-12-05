@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "id": "8ba0fd665a6c152d",
+  "id": "65c25856efbd4d82",
   "images": {
     "quorum-bash-mcp": "0.4.3",
     "quorum-bridge": "0.1.1",
@@ -22,13 +22,13 @@
     "quorum-mcp-manager": "0.1.0",
     "quorum-mic": "0.6.6",
     "quorum-omnivoice": "0.1.1",
-    "quorum-orchestrator": "0.40.5",
+    "quorum-orchestrator": "0.40.6",
     "quorum-uptime-kuma-mcp": "0.1.2",
     "quorum-world-weather": "0.1.2"
   },
   "notes": {
-    "hu": "Google Chat: az ágens a kérdésben szereplő többi megemlítést (például egy másik appot) is látja, és ha a kérdés szálban jött, a válasz is a szálba kerül; felső szintű kérdésre felső szintű a válasz.",
-    "en": "Google Chat: the agent now sees the other mentions in a question (for example another app), and a question asked in a thread is answered in that thread; a top-level question gets a top-level answer."
+    "hu": "Skill-létrehozás javítva: az ágens create_skill eszköze eddig csak egy üres vázat hozott létre, most a teljes skillt megírja, és jelzi, ha valami hiányzik. Az admin-eszközök bejelentkezéses (local/SSO) módban is működnek. Új skill-írási útmutató (skill-authoring): egyszerű és több fájlra bontott skillt is helyesen készít. Oktatás és tanulás csomag bővítve: tanítás feltöltött anyagból hanggal is (kis lépések, kikérdezés, ismétlés napokon át), új kolléga betanítása a céges anyagból, vizsgafelkészítés ismétlési tervvel és próbavizsgával.",
+    "en": "Skill creation fixed: the agent's create_skill tool used to leave only an empty stub, now it writes the whole skill and reports what is missing. Admin tools also work with login (local/SSO) auth. New skill-authoring guide: it builds both simple and multi-file skills correctly. Education pack extended: teaching from uploaded material, also by voice (small steps, quizzing, review across days), new-employee onboarding from company material, exam preparation with a review plan and mock exam."
   },
   "security": false
 }

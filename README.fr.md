@@ -478,7 +478,7 @@ Packs verticaux préconstruits pour des secteurs spécifiques. Chaque pack conti
 | `legal` | Cabinets d'avocats | Recherche documentaire, analyse de contrats, recherche juridique hongroise |
 | `devops` | Entreprises IT/DevOps | Triage d'incidents, recherche de runbook, AIOps avec HITL |
 | `agency` | Agences marketing et relations publiques | Statut projet, qualification de leads, analyse de briefs, reporting client, vidéos marketing à partir d'enregistrements d'écran, vidéo supervisée où le produit se présente lui-même |
-| `education` | Écoles, apprentissage des langues, formation interne | Entraînement à la récitation avec souffleur, enseignement à partir de supports chargés, suivi de progression, sessions vocales |
+| `education` | Écoles, apprentissage des langues, formation interne | Entraînement à la récitation avec souffleur, enseignement à partir de supports chargés, intégration des nouveaux employés à partir des documents de l'entreprise, préparation aux examens avec plan de révision et examen blanc, suivi de progression, sessions vocales |
 | `foundation` | Toute entreprise (combinable) | Recherche approfondie, git, revue de sécurité, visualisation de données, rédaction de skills, vérification de preuves Lean 4 |
 
 **Installation manuelle :**

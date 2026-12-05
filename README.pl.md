@@ -477,7 +477,7 @@ Gotowe pakiety wertykalne dla konkretnych branż. Każdy pakiet zawiera pliki um
 | `legal` | Kancelarie prawne | Wyszukiwanie dokumentów, analiza umów, wyszukiwanie prawa węgierskiego |
 | `devops` | Firmy IT/DevOps | Triage incydentów, wyszukiwanie runbook, AIOps z HITL |
 | `agency` | Agencje marketingowe i PR | Status projektu, kwalifikacja leadów, analiza briefów, raportowanie klienta, filmy marketingowe z nagrań ekranu, nadzorowany film, w którym produkt sam się prezentuje |
-| `education` | Szkoły, nauka języków, szkolenia wewnętrzne | Ćwiczenie recytacji z podpowiedziami, nauczanie przedmiotu z wgranych materiałów, śledzenie postępów, sesje głosowe |
+| `education` | Szkoły, nauka języków, szkolenia wewnętrzne | Ćwiczenie recytacji z podpowiedziami, nauczanie przedmiotu z wgranych materiałów, wdrażanie nowych pracowników z materiałów firmy, przygotowanie do egzaminu z planem powtórek i egzaminem próbnym, śledzenie postępów, sesje głosowe |
 | `foundation` | Każda firma (do łączenia) | Dogłębny research, git, przegląd bezpieczeństwa, wizualizacja danych, pisanie skilli, weryfikacja dowodów Lean 4 |
 
 **Instalacja ręczna:**

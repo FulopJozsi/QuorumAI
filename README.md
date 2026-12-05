@@ -557,7 +557,7 @@ Pre-built vertical packages for specific industries. Each pack contains skill fi
 | `legal` | Law firms | Document search, contract analysis, Hungarian law research |
 | `devops` | IT / DevOps companies | Incident triage, runbook search, AIOps with HITL |
 | `agency` | Marketing & PR agencies | Project status, lead qualification, brief analysis, client reporting, marketing videos from screen recordings, supervised product self-presentation video |
-| `education` | Schools, language learning, internal training | Recitation practice with hints, subject teaching from uploaded material, progress tracking, voice sessions |
+| `education` | Schools, language learning, internal training | Recitation practice with hints, subject teaching from uploaded material, new-employee onboarding from company material, exam preparation with a review plan and mock exam, progress tracking, voice sessions |
 | `foundation` | Any company (combinable) | Deep research, git, security review, dataviz, skill authoring, Lean 4 proof checking |
 
 **Manual install:**

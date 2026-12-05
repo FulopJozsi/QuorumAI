@@ -477,7 +477,7 @@ Vorgefertigte vertikale Pakete für spezifische Branchen. Jedes Paket enthält S
 | `legal` | Anwaltskanzleien | Dokumentensuche, Vertragsanalyse, ungarische Rechtsrecherche |
 | `devops` | IT/DevOps-Unternehmen | Incident-Triage, Runbook-Suche, AIOps mit HITL |
 | `agency` | Marketing- & PR-Agenturen | Projektstatus, Lead-Qualifizierung, Brief-Analyse, Kunden-Reporting, Marketingvideos aus Bildschirmaufnahmen, überwachtes Produkt-Selbstpräsentationsvideo |
-| `education` | Schulen, Sprachenlernen, interne Schulung | Vortragsübung mit Einsagen, Fachunterricht aus hochgeladenem Material, Fortschrittsverfolgung, Sprachsitzungen |
+| `education` | Schulen, Sprachenlernen, interne Schulung | Vortragsübung mit Einsagen, Fachunterricht aus hochgeladenem Material, Einarbeitung neuer Mitarbeiter aus Firmenmaterial, Prüfungsvorbereitung mit Wiederholungsplan und Probeprüfung, Fortschrittsverfolgung, Sprachsitzungen |
 | `foundation` | Jedes Unternehmen (kombinierbar) | Tiefenrecherche, Git, Sicherheitsreview, Datenvisualisierung, Skill-Erstellung, Lean-4-Beweisprüfung |
 
 **Manuelle Installation:**

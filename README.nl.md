@@ -477,7 +477,7 @@ Kant-en-klare verticale pakketten voor specifieke sectoren. Elk pakket bevat vaa
 | `legal` | Advocatenkantoren | Documentzoeken, contractanalyse, Hongaars juridisch onderzoek |
 | `devops` | IT/DevOps-bedrijven | Incidenttriage, runbook zoeken, AIOps met HITL |
 | `agency` | Marketing- en PR-bureaus | Projectstatus, leadkwalificatie, briefanalyse, klantenrapportage, marketingvideo's uit schermopnames, begeleide video waarin het product zichzelf presenteert |
-| `education` | Scholen, taalonderwijs, interne opleiding | Opzegoefening met souffleren, vakonderwijs uit geüpload materiaal, voortgangsbewaking, spraaksessies |
+| `education` | Scholen, taalonderwijs, interne opleiding | Opzegoefening met souffleren, vakonderwijs uit geüpload materiaal, inwerken van nieuwe medewerkers uit bedrijfsmateriaal, examenvoorbereiding met herhalingsplan en proefexamen, voortgangsbewaking, spraaksessies |
 | `foundation` | Elk bedrijf (combineerbaar) | Diepgaand onderzoek, git, securityreview, datavisualisatie, skills schrijven, Lean 4-bewijscontrole |
 
 **Handmatige installatie:**

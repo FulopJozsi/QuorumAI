@@ -477,7 +477,7 @@ Färdigbyggda vertikala paket för specifika branscher. Varje paket innehåller 
 | `legal` | Advokatbyråer | Dokumentsökning, kontraktsanalys, ungersk juridisk sökning |
 | `devops` | IT/DevOps-företag | Incidenttriagering, runbook-sökning, AIOps med HITL |
 | `agency` | Marknadsförings- och PR-byråer | Projektstatus, leadkvalificering, briefanalys, klientrapportering, marknadsföringsvideor från skärminspelningar, övervakad video där produkten presenterar sig själv |
-| `education` | Skolor, språkinlärning, intern utbildning | Övning i att läsa upp utantill med sufflering, ämnesundervisning från uppladdat material, framstegsuppföljning, röstsessioner |
+| `education` | Skolor, språkinlärning, intern utbildning | Övning i att läsa upp utantill med sufflering, ämnesundervisning från uppladdat material, introduktion av nyanställda från företagets material, examensförberedelse med repetitionsplan och provexamen, framstegsuppföljning, röstsessioner |
 | `foundation` | Alla företag (kombinerbart) | Fördjupad research, git, säkerhetsgranskning, datavisualisering, skill-skrivande, Lean 4-bevisgranskning |
 
 **Manuell installation:**

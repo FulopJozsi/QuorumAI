@@ -557,7 +557,7 @@ Előre elkészített vertikális csomagok iparág-specifikus felhasználóknak. 
 | `legal` | Jogi irodák | Dokumentumkeresés, szerződéselemzés, magyar jogi kutatás |
 | `devops` | IT/DevOps cégek | Incidenskezelés, runbook keresés, AIOps HITL-lel |
 | `agency` | Marketing és PR ügynökségek | Projekt státusz, lead kvalifikáció, brief elemzés, ügyfélriporting, marketingvideó képernyőfelvételekből, felügyelt termék-önbemutató videó |
-| `education` | Iskolák, nyelvtanulás, belső képzés | Felmondás-gyakorlás súgással, tárgytanítás feltöltött anyagból, haladás-követés, hangos munkamenet |
+| `education` | Iskolák, nyelvtanulás, belső képzés | Felmondás-gyakorlás súgással, tárgytanítás feltöltött anyagból, új kolléga betanítása a céges anyagból, vizsgafelkészítés ismétlési tervvel és próbavizsgával, haladás-követés, hangos munkamenet |
 | `foundation` | Bármely cég (kombinálható) | Mélykutatás, git, biztonsági review, vizualizáció, skill-írás, Lean 4 bizonyítás-ellenőrzés |
 
 **Kézi telepítés:**

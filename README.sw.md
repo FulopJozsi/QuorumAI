@@ -478,7 +478,7 @@ Pakiti za wima zilizojengwa awali kwa sekta maalum. Kila pakiti ina faili za uju
 | `legal` | Ofisi za Kisheria | Utafutaji wa hati, uchambuzi wa mikataba, utafutaji wa sheria ya Hungaria |
 | `devops` | Makampuni ya IT / DevOps | Uchunguzi wa matukio, utafutaji wa runbook, AIOps na HITL |
 | `agency` | Wakala wa Uuzaji na Mahusiano ya Umma | Hali ya mradi, sifa za viongozi, uchambuzi wa brief, ripoti za wateja, video za uuzaji kutoka kwa rekodi za skrini, video inayosimamiwa ambapo bidhaa hujitambulisha yenyewe |
-| `education` | Shule, kujifunza lugha, mafunzo ya ndani | Mazoezi ya kukariri kwa vidokezo, kufundisha somo kutoka kwa nyenzo zilizopakiwa, ufuatiliaji wa maendeleo, vikao vya sauti |
+| `education` | Shule, kujifunza lugha, mafunzo ya ndani | Mazoezi ya kukariri kwa vidokezo, kufundisha somo kutoka kwa nyenzo zilizopakiwa, kuwafundisha wafanyakazi wapya kwa nyenzo za kampuni, maandalizi ya mtihani kwa mpango wa marudio na mtihani wa majaribio, ufuatiliaji wa maendeleo, vikao vya sauti |
 | `foundation` | Kampuni yoyote (inaweza kuunganishwa) | Utafiti wa kina, git, ukaguzi wa usalama, uonyeshaji wa data, uandishi wa skills, ukaguzi wa uthibitisho wa Lean 4 |
 
 **Usakinishaji wa mkono:**

@@ -477,7 +477,7 @@ Pacchetti verticali predefiniti per settori specifici. Ogni pacchetto contiene f
 | `legal` | Studi legali | Ricerca documenti, analisi contratti, ricerca legale ungherese |
 | `devops` | Aziende IT/DevOps | Triage incidenti, ricerca runbook, AIOps con HITL |
 | `agency` | Agenzie marketing e PR | Stato progetto, qualificazione lead, analisi brief, reporting clienti, video di marketing da registrazioni dello schermo, video supervisionato in cui il prodotto presenta se stesso |
-| `education` | Scuole, apprendimento delle lingue, formazione interna | Pratica di recitazione con suggerimenti, insegnamento da materiale caricato, monitoraggio dei progressi, sessioni vocali |
+| `education` | Scuole, apprendimento delle lingue, formazione interna | Pratica di recitazione con suggerimenti, insegnamento da materiale caricato, inserimento dei nuovi dipendenti dal materiale aziendale, preparazione agli esami con piano di ripasso e simulazione d'esame, monitoraggio dei progressi, sessioni vocali |
 | `foundation` | Qualsiasi azienda (combinabile) | Ricerca approfondita, git, revisione di sicurezza, visualizzazione dati, scrittura di skill, verifica di dimostrazioni Lean 4 |
 
 **Installazione manuale:**

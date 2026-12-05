@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "id": "ddf30e48ae1f6d11",
+  "id": "8ba0fd665a6c152d",
   "images": {
     "quorum-bash-mcp": "0.4.3",
-    "quorum-bridge": "0.1.0",
+    "quorum-bridge": "0.1.1",
     "quorum-confluence-mcp": "0.1.1",
     "quorum-confluence-sync": "0.1.0",
     "quorum-crm-mcp": "0.12.3",
@@ -27,8 +27,8 @@
     "quorum-world-weather": "0.1.2"
   },
   "notes": {
-    "hu": "Egy bridge-konténer a 8 helyett, a csatornák a GUI-ban (Beállítások, Csatornák), új csatorna: Google Chat és Microsoft Teams. A chat-fiók a felhasználóhoz köthető (Saját csatornáim): a kérések a felhasználó szerepköreivel futnak, a jóváhagyások a nevével kerülnek a naplóba; személyes értesítések privát üzenetben, csendes órákkal. Az ágens a saját chat-üzenetét szerkesztheti (chat-edit). Biztonsági javítás: chatről a nem összekötött tag eddig elérte az admin-ágenst; a bridge /notify végpontja a publikus webhook-portokon token nélkül is hívható volt. Frissítéskor a régi bridge-konténerek helyére egy lép (a telepítő eltávolítja őket).",
-    "en": "One bridge container instead of eight, channels managed in the GUI (Settings, Channels), new channels: Google Chat and Microsoft Teams. Chat accounts can be linked to users (My channels): requests run with the user's roles and approvals are logged under their name; personal notifications by private message, with quiet hours. Agents can edit their own chat messages (chat-edit). Security fix: an unlinked chat member could reach admin agents; the bridge /notify endpoint was callable without a token on the public webhook ports. On update the old bridge containers are replaced by one (the installer removes them)."
+    "hu": "Google Chat: az ágens a kérdésben szereplő többi megemlítést (például egy másik appot) is látja, és ha a kérdés szálban jött, a válasz is a szálba kerül; felső szintű kérdésre felső szintű a válasz.",
+    "en": "Google Chat: the agent now sees the other mentions in a question (for example another app), and a question asked in a thread is answered in that thread; a top-level question gets a top-level answer."
   },
-  "security": true
+  "security": false
 }

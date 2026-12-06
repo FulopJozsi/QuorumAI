@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "id": "65c25856efbd4d82",
+  "id": "493232197fe4fd5a",
   "images": {
     "quorum-bash-mcp": "0.4.3",
-    "quorum-bridge": "0.1.1",
+    "quorum-bridge": "0.1.2",
     "quorum-confluence-mcp": "0.1.1",
     "quorum-confluence-sync": "0.1.0",
     "quorum-crm-mcp": "0.12.3",
@@ -27,8 +27,8 @@
     "quorum-world-weather": "0.1.2"
   },
   "notes": {
-    "hu": "Skill-létrehozás javítva: az ágens create_skill eszköze eddig csak egy üres vázat hozott létre, most a teljes skillt megírja, és jelzi, ha valami hiányzik. Az admin-eszközök bejelentkezéses (local/SSO) módban is működnek. Új skill-írási útmutató (skill-authoring): egyszerű és több fájlra bontott skillt is helyesen készít. Oktatás és tanulás csomag bővítve: tanítás feltöltött anyagból hanggal is (kis lépések, kikérdezés, ismétlés napokon át), új kolléga betanítása a céges anyagból, vizsgafelkészítés ismétlési tervvel és próbavizsgával.",
-    "en": "Skill creation fixed: the agent's create_skill tool used to leave only an empty stub, now it writes the whole skill and reports what is missing. Admin tools also work with login (local/SSO) auth. New skill-authoring guide: it builds both simple and multi-file skills correctly. Education pack extended: teaching from uploaded material, also by voice (small steps, quizzing, review across days), new-employee onboarding from company material, exam preparation with a review plan and mock exam."
+    "hu": "Csoportos chatek (Google Chat, Telegram, Discord, Slack, IRC): az ágens látja, ki írt, és a csoport egy közös beszélgetés. Ha ketten egyszerre kérdeznek, a kérések sorban futnak, nem szakítják meg egymást. A mindenkire ható parancsokat (új beszélgetés, leállítás, modell, nyelv) és más kérésének jóváhagyását csak a kérdező vagy összekötött fiók adhatja ki; az összekötő kódot csoportban nem fogadja el. Google Chat: a válasz a kérdés szálába megy, a később elkészülő eredmény a kérdező megemlítésével érkezik. A Google Chat-terek korábbi, személyenkénti beszélgetései a frissítés után nem folytatódnak.",
+    "en": "Group chats (Google Chat, Telegram, Discord, Slack, IRC): the agent sees who wrote, and the group is one shared conversation. When two people ask at once the requests are queued instead of cancelling each other. Commands that affect everyone (new conversation, stop, model, language) and approving someone else's request need the requester or a linked account; link codes are refused in groups. Google Chat: answers go into the question's thread, a result that finishes later mentions the requester. Earlier per-person conversations in Google Chat spaces do not continue after the update."
   },
-  "security": false
+  "security": true
 }

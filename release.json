@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "id": "2a27f3ceb5728fe6",
+  "id": "97a4e1716b8b42b9",
   "images": {
     "quorum-bash-mcp": "0.4.3",
     "quorum-bridge": "0.1.2",
@@ -20,15 +20,15 @@
     "quorum-joplin-mcp": "0.1.2",
     "quorum-lean": "0.1.1",
     "quorum-mcp-manager": "0.1.0",
-    "quorum-mic": "0.6.6",
+    "quorum-mic": "0.6.7",
     "quorum-omnivoice": "0.1.1",
-    "quorum-orchestrator": "0.40.7",
+    "quorum-orchestrator": "0.40.8",
     "quorum-uptime-kuma-mcp": "0.1.2",
     "quorum-world-weather": "0.1.2"
   },
   "notes": {
-    "hu": "Home Assistant hangasszisztens (QuorumAI csatoló 1.1.0): ha a QuorumAI gép nem érhető el, a csatoló pár másodperc után egy választható tartalék HA-ágensnek adja a kérést, vagy röviden jelzi a hibát; a beállítások telepítés után is módosíthatók. Javítva: bejelentkezéses módban (AUTH_MODE=local/sso) a csatoló hívását az orchestrator elutasította. A csatoló új verziója a QuorumAI-ból újra letöltendő a HA-ba.",
-    "en": "Home Assistant voice (QuorumAI integration 1.1.0): when the QuorumAI machine is unreachable, the integration hands the request to an optional fallback HA agent after a few seconds, or says so briefly; its settings can be changed after setup. Fixed: with login enabled (AUTH_MODE=local/sso) the orchestrator rejected the integration's calls. Download the new integration from QuorumAI again and copy it into HA."
+    "hu": "Hangvezérlés: ha az ágens egy másik ágensnek adja át a feladatot, a válasz csak egyszer hangzik el (eddig a részágens szövege is felolvasásra került, a chatben is megjelent). Felolvasás közben a „stop” és az „állj” megbízhatóbban állítja le, és a saját visszahallott hangját nem veszi új kérdésnek. Linuxon a mikrofon hangkimenete gépindítás után is működik (eddig a konténer a bejelentkezés előtt indult, és nem volt hang).",
+    "en": "Voice: when the agent hands a task to another agent, the answer is spoken only once (the sub-agent's text used to be read out and shown in the chat as well). During read-out \"stop\" and \"állj\" stop it more reliably, and the speaker's own voice heard back is not taken as a new question. On Linux the mic's sound output works after a reboot (the container used to start before the desktop login and had no sound)."
   },
   "security": false
 }

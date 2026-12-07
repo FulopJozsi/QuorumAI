@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "id": "493232197fe4fd5a",
+  "id": "2a27f3ceb5728fe6",
   "images": {
     "quorum-bash-mcp": "0.4.3",
     "quorum-bridge": "0.1.2",
@@ -22,13 +22,13 @@
     "quorum-mcp-manager": "0.1.0",
     "quorum-mic": "0.6.6",
     "quorum-omnivoice": "0.1.1",
-    "quorum-orchestrator": "0.40.6",
+    "quorum-orchestrator": "0.40.7",
     "quorum-uptime-kuma-mcp": "0.1.2",
     "quorum-world-weather": "0.1.2"
   },
   "notes": {
-    "hu": "Csoportos chatek (Google Chat, Telegram, Discord, Slack, IRC): az ágens látja, ki írt, és a csoport egy közös beszélgetés. Ha ketten egyszerre kérdeznek, a kérések sorban futnak, nem szakítják meg egymást. A mindenkire ható parancsokat (új beszélgetés, leállítás, modell, nyelv) és más kérésének jóváhagyását csak a kérdező vagy összekötött fiók adhatja ki; az összekötő kódot csoportban nem fogadja el. Google Chat: a válasz a kérdés szálába megy, a később elkészülő eredmény a kérdező megemlítésével érkezik. A Google Chat-terek korábbi, személyenkénti beszélgetései a frissítés után nem folytatódnak.",
-    "en": "Group chats (Google Chat, Telegram, Discord, Slack, IRC): the agent sees who wrote, and the group is one shared conversation. When two people ask at once the requests are queued instead of cancelling each other. Commands that affect everyone (new conversation, stop, model, language) and approving someone else's request need the requester or a linked account; link codes are refused in groups. Google Chat: answers go into the question's thread, a result that finishes later mentions the requester. Earlier per-person conversations in Google Chat spaces do not continue after the update."
+    "hu": "Home Assistant hangasszisztens (QuorumAI csatoló 1.1.0): ha a QuorumAI gép nem érhető el, a csatoló pár másodperc után egy választható tartalék HA-ágensnek adja a kérést, vagy röviden jelzi a hibát; a beállítások telepítés után is módosíthatók. Javítva: bejelentkezéses módban (AUTH_MODE=local/sso) a csatoló hívását az orchestrator elutasította. A csatoló új verziója a QuorumAI-ból újra letöltendő a HA-ba.",
+    "en": "Home Assistant voice (QuorumAI integration 1.1.0): when the QuorumAI machine is unreachable, the integration hands the request to an optional fallback HA agent after a few seconds, or says so briefly; its settings can be changed after setup. Fixed: with login enabled (AUTH_MODE=local/sso) the orchestrator rejected the integration's calls. Download the new integration from QuorumAI again and copy it into HA."
   },
-  "security": true
+  "security": false
 }

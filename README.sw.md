@@ -39,7 +39,9 @@ Kisanikisha cha bootstrap huangalia kama Python 3 na Docker zipo, huzisanikisha 
 curl -fsSL https://raw.githubusercontent.com/FulopJozsi/QuorumAI/main/install.sh | bash
 ```
 
-Kisakinishi huanza kwa chaguo-msingi na **usakinishaji wa haraka**: kinauliza tu ufunguo wa leseni (jaribio la bure la siku 30: https://license.quorumai.eu), kinatumia chaguo-msingi kwa mengine na kuanzisha QuorumAI. **Wa hali ya juu** huhifadhi menyu kamili ya moduli na bandari. **Kusasisha**, endesha amri ile ile tena: kinapata usakinishaji uliopo, kinahifadhi mipangilio na data na kupakua matoleo mapya.
+Kisakinishi huanza kwa chaguo-msingi na **usakinishaji wa haraka**: kinauliza tu ufunguo wa leseni (huna ufunguo? kisakinishi kinaomba jaribio la bure la siku 30 kwa msimbo wa barua pepe, au kupitia lango: https://license.quorumai.eu/portal), kinatumia chaguo-msingi kwa mengine na kuanzisha QuorumAI. **Wa hali ya juu** huhifadhi menyu kamili ya moduli na bandari. **Kusasisha**, endesha amri ile ile tena: kinapata usakinishaji uliopo, kinahifadhi mipangilio na data na kupakua matoleo mapya.
+
+**Kwa wakala wa uandishi wa msimbo** (Claude Code, Codex, Cursor na vingine vinavyosoma SKILL.md): nakili folda ya [`skills/quorumai-install`](skills/quorumai-install) kwenye folda ya ujuzi ya wakala (Claude Code: `~/.claude/skills/`) na umwombe "sakinisha QuorumAI". Hukagua kompyuta, husakinisha mahitaji yanayokosekana tu kwa idhini yako, huomba ufunguo wa jaribio pamoja nawe na huthibitisha matokeo.
 
 **Windows (PowerShell, endesha kama Msimamizi):**
 ```powershell

@@ -1,7 +1,46 @@
 #!/usr/bin/env bash
 # QuorumAI, Bootstrap installer
 # Detects OS, installs Python3 + Docker if missing, then runs install.py
+#
+# Phase 102b, for coding agents (skills/quorumai-install):
+#   bash install.sh --prereqs-only [--only python|docker] [--dry-run]
+# installs only the prerequisites, asks nothing, does not start install.py and
+# ends with one JSON line on stdout (everything else goes to stderr):
+#   {"done":[...],"needs":"none|docker_start|sudo|manual","group_added":false}
+# Exit codes: 0 done, 11 Docker installed but not running yet, 13 sudo needs a
+# password (run the same command yourself in a terminal), 1 error.
+# --dry-run prints the commands it would run instead of running them.
 set -e
+
+PREREQS_ONLY=0
+ONLY=""
+DRY_RUN=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --prereqs-only) PREREQS_ONLY=1; shift ;;
+        --only)         ONLY="${2:-}"; shift 2 || shift ;;
+        --only=*)       ONLY="${1#--only=}"; shift ;;
+        --dry-run)      DRY_RUN=1; shift ;;
+        *)              shift ;;
+    esac
+done
+case "$ONLY" in ""|python|docker) ;; *) echo "--only: python or docker" >&2; exit 1 ;; esac
+DONE=""
+GROUP_ADDED=false
+if [ "$PREREQS_ONLY" = 1 ]; then
+    exec 3>&1 1>&2      # the JSON result goes to the original stdout, the log to stderr
+fi
+prereqs_result() {      # prereqs_result <needs> <exit code>
+    printf '{"done":[%s],"needs":"%s","group_added":%s}\n' "$DONE" "$1" "$GROUP_ADDED" >&3
+    exit "$2"
+}
+mark_done() { DONE="${DONE:+$DONE,}\"$1\""; }
+if [ "$DRY_RUN" = 1 ]; then
+    # nothing is changed: privileged and package commands are only printed
+    sudo() { echo "DRY-RUN: sudo $*"; }
+    brew() { echo "DRY-RUN: brew $*"; }
+fi
+want() { [ -z "$ONLY" ] || [ "$ONLY" = "$1" ]; }
 
 # ── Colors ────────────────────────────────────────────────────────────────────
 GREEN='\033[0;32m'
@@ -12,7 +51,7 @@ NC='\033[0m'
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 step_ok()   { printf "  ${GREEN}✓${NC}  %s\n" "$1"; }
-step_fail() { printf "  ${RED}✗${NC}  %s\n" "$1"; exit 1; }
+step_fail() { printf "  ${RED}✗${NC}  %s\n" "$1"; [ "$PREREQS_ONLY" = 1 ] && prereqs_result error 1; exit 1; }
 step_info() { printf "  ${YELLOW}→${NC}  %s\n" "$1"; }
 step_head() { printf "\n${BOLD}%s${NC}\n" "$1"; }
 
@@ -23,10 +62,10 @@ case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in
 esac
 M() { if [ "$HU" = 1 ]; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
 
-trap 'printf "\n${RED}%s${NC} %s\n" "$(M "Hiba a telepítés során." "Installation error.")" "$(M "Nézd meg a fenti hibaüzenetet." "See the error message above.")"' ERR
+trap 'printf "\n${RED}%s${NC} %s\n" "$(M "Hiba a telepítés során." "Installation error.")" "$(M "Nézd meg a fenti hibaüzenetet." "See the error message above.")"; if [ "$PREREQS_ONLY" = 1 ]; then prereqs_result error 1; fi' ERR
 
 # ── Header ────────────────────────────────────────────────────────────────────
-clear
+[ "$PREREQS_ONLY" = 1 ] || clear
 printf "${BOLD}"
 cat << 'EOF'
 
@@ -51,7 +90,7 @@ fi
 
 # ── Root check ────────────────────────────────────────────────────────────────
 check_root() {
-    if [ "$EUID" -eq 0 ]; then
+    if [ "$EUID" -eq 0 ] && [ "$PREREQS_ONLY" != 1 ]; then
         printf "  ${YELLOW}⚠${NC}  %s\n" "$(M "Root felhasználóként futtatsz." "You are running as root.")"
         printf "     %s\n" "$(M "A docker csoport hozzáadása root-ra nem ajánlott." "Adding root to the docker group is not recommended.")"
         printf "     %s" "$(M "Nyomj Enter-t a folytatáshoz, vagy Ctrl+C a megszakításhoz: " "Press Enter to continue, or Ctrl+C to abort: ")"
@@ -126,6 +165,8 @@ install_python3() {
         macos)
             if command -v brew &>/dev/null; then
                 brew install python3
+            elif [ "$PREREQS_ONLY" = 1 ]; then
+                prereqs_result manual 1
             else
                 printf "\n"
                 printf "  ${YELLOW}%s${NC}\n" "$(M "Python3 nincs telepítve." "Python3 is not installed.")"
@@ -139,7 +180,12 @@ install_python3() {
             ;;
     esac
 
+    if [ "$DRY_RUN" = 1 ]; then
+        mark_done python3
+        return
+    fi
     if command -v python3 &>/dev/null; then
+        mark_done python3
         step_ok "$(M "Python3 telepítve" "Python3 installed"): $(python3 --version 2>&1)"
     else
         step_fail "$(M "Python3 telepítése sikertelen." "Python3 installation failed.")"
@@ -157,7 +203,12 @@ install_docker() {
         # docker compose plugin check
         if ! docker compose version &>/dev/null; then
             step_info "$(M "docker compose plugin hiányzik, pótlás..." "docker compose plugin missing, installing...")"
-            install_docker_engine
+            case "$OS" in
+                debian) install_docker_debian ;;
+                fedora) install_docker_fedora ;;
+                rhel)   install_docker_rhel   ;;
+                macos)  step_fail "$(M "Frissítsd a Docker Desktopot (a Compose v2 része)." "Update Docker Desktop (Compose v2 is part of it).")" ;;
+            esac
         fi
         return
     fi
@@ -234,12 +285,14 @@ install_docker_rhel() {
 finish_docker_linux() {
     sudo systemctl enable --now docker
 
-    if ! id -nG "$USER" | grep -qw docker; then
-        sudo usermod -aG docker "$USER"
+    if ! id -nG "${USER:-$(id -un)}" | grep -qw docker; then
+        sudo usermod -aG docker "${USER:-$(id -un)}"
+        GROUP_ADDED=true
         # Phase 97: no log-out/log-in round: run_installer continues with `sg docker`.
         step_info "$(M "A docker csoportba felvéve, a telepítő ezzel a csoporttal fut tovább." "Added to the docker group, the installer continues with that group.")"
     fi
 
+    mark_done docker
     step_ok "$(M "Docker telepítve" "Docker installed"): $(docker --version 2>&1)"
 }
 
@@ -250,10 +303,14 @@ install_docker_macos() {
     if command -v brew &>/dev/null; then
         step_info "$(M "Telepítés Homebrew-val..." "Installing with Homebrew...")"
         brew install --cask docker
+        mark_done docker
+        # Docker Desktop has to be started once by the user (license terms in its window)
+        [ "$PREREQS_ONLY" = 1 ] && prereqs_result docker_start 11
         printf "\n"
         printf "  ${YELLOW}→${NC}  %s\n\n" "$(M "Indítsd el a Docker Desktop alkalmazást, majd futtasd újra ezt a scriptet." "Start the Docker Desktop app, then run this script again.")"
         exit 0
     else
+        [ "$PREREQS_ONLY" = 1 ] && prereqs_result manual 1
         printf "  %s\n" "$(M "Töltsd le a Docker Desktopot:" "Download Docker Desktop:")"
         printf "  ${BOLD}https://docs.docker.com/desktop/setup/install/mac-install/${NC}\n\n"
         printf "  %s\n\n" "$(M "Telepítés és indítás után futtasd újra ezt a scriptet." "After installing and starting it, run this script again.")"
@@ -313,7 +370,7 @@ run_installer() {
     # Linux: a docker group membership granted in this session is only active in a
     # new login; `sg docker` gives it to the installer right away.
     if [ "$OS" != "macos" ] && ! docker info >/dev/null 2>&1 \
-        && command -v sg >/dev/null 2>&1 && getent group docker | grep -qw "$USER"; then
+        && command -v sg >/dev/null 2>&1 && getent group docker | grep -qw "${USER:-$(id -un)}"; then
         sg docker -c "python3 '$TMP_INSTALLER' < '$TTY'"
     else
         python3 "$TMP_INSTALLER" < "$TTY"
@@ -321,7 +378,38 @@ run_installer() {
 }
 
 # ── Main ──────────────────────────────────────────────────────────────────────
+# Phase 102b: would an install step need sudo with a password? An agent cannot
+# type it, so it hands the same command to the user instead.
+prereqs_need_sudo() {
+    [ "$OS" = "macos" ] && return 1
+    [ "$DRY_RUN" = 1 ] && return 1
+    local missing=0
+    if want python && ! command -v python3 &>/dev/null; then missing=1; fi
+    if want docker && { ! command -v docker &>/dev/null || ! docker compose version &>/dev/null; }; then missing=1; fi
+    [ "$missing" = 1 ] && [ "$EUID" -ne 0 ] && ! sudo -n true 2>/dev/null
+}
+
+prereqs_main() {
+    detect_os
+    if prereqs_need_sudo; then
+        prereqs_result sudo 13
+    fi
+    want python && install_python3
+    want docker && install_docker
+    if want docker && [ "$DRY_RUN" != 1 ] && command -v docker &>/dev/null && ! docker info >/dev/null 2>&1; then
+        # Linux right after usermod: the group is active only via `sg docker`
+        if [ "$GROUP_ADDED" = true ] && sg docker -c "docker info" >/dev/null 2>&1; then
+            prereqs_result none 0
+        fi
+        prereqs_result docker_start 11
+    fi
+    prereqs_result none 0
+}
+
 main() {
+    if [ "$PREREQS_ONLY" = 1 ]; then
+        prereqs_main
+    fi
     check_root
     detect_os
     install_python3
@@ -330,4 +418,4 @@ main() {
     run_installer
 }
 
-main "$@"
+main

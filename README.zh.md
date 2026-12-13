@@ -39,7 +39,9 @@ QuorumAI 将一个或多个 LLM 转变为 AI 智能体团队，能够：
 curl -fsSL https://raw.githubusercontent.com/FulopJozsi/QuorumAI/main/install.sh | bash
 ```
 
-安装程序默认采用**快速安装**：只需输入许可证密钥（30 天免费试用：https://license.quorumai.eu），其余使用默认值，并启动 QuorumAI。**高级**模式保留完整的模块和端口菜单。**更新**时再次运行同一命令：它会找到现有安装，保留设置和数据，并拉取新版本。
+安装程序默认采用**快速安装**：只需输入许可证密钥（没有密钥？安装程序可通过电子邮件验证码申请 30 天免费试用，或前往门户：https://license.quorumai.eu/portal），其余使用默认值，并启动 QuorumAI。**高级**模式保留完整的模块和端口菜单。**更新**时再次运行同一命令：它会找到现有安装，保留设置和数据，并拉取新版本。
+
+**使用编程智能体**（Claude Code、Codex、Cursor 等可读取 SKILL.md 的工具）：将 [`skills/quorumai-install`](skills/quorumai-install) 文件夹复制到智能体的技能文件夹（Claude Code：`~/.claude/skills/`），然后说“安装 QuorumAI”。它会检查机器，仅在您同意时安装缺失的前置组件，与您一起申请试用密钥，并验证结果。
 
 **Windows（PowerShell: 以管理员身份运行）：**
 ```powershell

@@ -4,6 +4,18 @@
 Usage:
     python3 install.py             # interactive installer
     python3 install.py --help
+
+Free 30-day trial key without the menu (for coding agents, see skills/quorumai-install):
+    python3 install.py --trial-request --email <address> --accept-terms
+                       [--marketing] [--lang <code>] [--agent <tool name>]
+    printf '%s' <code> | python3 install.py --trial-confirm --email <address> --code-stdin
+                       [--install-dir <folder>]
+    Prints one JSON line. Exit codes: 0 ok, 1 invalid input or code, 2 code expired,
+    3 trial already used, 4 throttled, 5 network or server error, 6 terms not accepted.
+    --accept-terms only records what the user explicitly accepted:
+    https://quorumai.eu/aszf and https://quorumai.eu/adatkezeles
+    The key goes into <install-dir>/.env (existing install) or
+    <install-dir>/.quorum_license_key (new install, read by the next install run).
 """
 from __future__ import annotations
 
@@ -67,12 +79,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "en": {
         "lang_name": "English",
         "license_format_invalid": "This does not look like a license key. It starts with QL- and continues with 32 letters/digits in groups (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Copy it from the license e-mail.",
+        "license_choice_question": "License key:",
+        "license_choice_opts": "1) I have a license key, I will enter it\n2) No key? Free 30-day trial with an e-mail code",
+        "license_prompt": "  QUORUM_LICENSE_KEY (license and trial: {url})",
+        "license_keep": "[keep existing]",
+        "license_required": "  QUORUM_LICENSE_KEY is required, the orchestrator will not start without it.",
+        "trial_email_prompt": "  Your e-mail address (we send the code here; empty = back)",
+        "trial_email_invalid": "  This does not look like an e-mail address.",
+        "trial_terms_intro": "  The trial requires accepting the Terms and Conditions and the Privacy Notice:\n    Terms and Conditions: {terms}\n    Privacy Notice: {privacy}",
+        "trial_terms_question": "Do you accept them?",
+        "trial_terms_opts": "1) I accept\n2) Back",
+        "trial_marketing_question": "May we send you occasional product news by e-mail?",
+        "trial_marketing_opts": "1) No\n2) Yes",
+        "trial_code_sent": "  We sent a 6-digit code to {email}. It is valid for {minutes} minutes.",
+        "trial_code_prompt": "  Code from the e-mail (empty = back)",
+        "trial_code_format": "  The code is 6 digits.",
+        "trial_code_invalid": "  Wrong code, {left} attempts left.",
+        "trial_code_expired_question": "The code has expired or has no attempts left:",
+        "trial_code_expired_opts": "1) Send a new code\n2) Use a different e-mail address\n3) Back",
+        "trial_already_used": "  This e-mail address already has a license or a trial. Log in to the portal with it and copy your key from there: {url}",
+        "trial_throttled": "  Too many requests. Try again in about {minutes} minutes, or get a key on the portal: {url}",
+        "trial_network_error": "  The license server cannot be reached. You can get a key on the portal: {url}",
+        "trial_tls_error": "  The secure connection to the license server failed (certificate check). On macOS run 'Install Certificates.command' in the Python folder. Portal: {url}",
+        "trial_rejected": "  The server rejected the request: {msg}",
+        "trial_bad_key": "  The server sent a key in an unexpected format, it was not saved. Get a key on the portal: {url}",
+        "trial_ok": "  Trial key ready ({package}, valid until {date}): {masked}\n  A copy was also sent by e-mail. Portal: {url}",
+        "health_trial_used_hint": "This machine already had a trial, so the new trial key cannot be activated here. You can buy a license on the portal (log in with the e-mail address used for the trial): {url}. Then put the new key into .env (QUORUM_LICENSE_KEY) and run the installer again (Update).",
         "health_waiting": "Waiting for QuorumAI to start (http://localhost:{port}/health, up to 3 minutes)",
         "health_failed": "QuorumAI did not answer within 3 minutes. The last orchestrator log lines:",
-        "health_license_hint": "The log mentions the license: check the key in .env (QUORUM_LICENSE_KEY), then run the installer again and choose Update. Help: https://license.quorumai.eu",
+        "health_license_hint": "The log mentions the license: check the key in .env (QUORUM_LICENSE_KEY), then run the installer again and choose Update. Help: {url}",
         "quick_voice_skipped": "Docker has little memory ({gb} GB), so speech recognition and read-aloud (Whisper + Piper) are left out. You can add them later with Modify.",
         "install_kind_question": "How would you like to install?",
-        "install_kind_quick": "Quick install (recommended): asks only for the license key, uses defaults for everything else and starts QuorumAI",
+        "install_kind_quick": "Quick install (recommended): asks only for the license key (no key? request a free 30-day trial with an e-mail code), uses defaults for everything else and starts QuorumAI",
         "install_kind_advanced": "Advanced: choose modules, ports and keys one by one",
         "port_shifted": "{name}: port {port} is in use, using {new} instead",
         "env_backup": "Previous .env saved to: {path}",
@@ -85,7 +123,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker is not running. Start Docker Desktop (macOS/Windows) or the docker service (Linux), then press Enter.",
         "docker_permission": "You have no permission to use Docker. Log out and back in (docker group), or run: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker is still not reachable:\n{err}",
-        "headless_no_license": "WARNING: no license key (QUORUM_LICENSE_KEY) and no terminal to ask for it. The orchestrator will not start without it. Run the installer in a terminal or set QUORUM_LICENSE_KEY. Free 30-day trial: https://license.quorumai.eu",
+        "headless_no_license": "WARNING: no license key (QUORUM_LICENSE_KEY) and no terminal to ask for it. The orchestrator will not start without it. Run the installer in a terminal (it can request a free 30-day trial with an e-mail code) or set QUORUM_LICENSE_KEY. Key and trial on the portal: {url}",
         "llm_hint": "First step in the GUI: Settings > Providers, add an LLM provider there (API key or local Ollama).",
         "quick_summary": "Quick install into {dir}. Modules: {mods}",
         "welcome": "Welcome to the QuorumAI installer!",
@@ -178,12 +216,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "hu": {
         "lang_name": "Magyar",
         "license_format_invalid": "Ez nem licenckulcsnak tűnik. QL- előtaggal kezdődik, utána 32 betű/szám csoportokban (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Másold ki a licenc-e-mailből.",
+        "license_choice_question": "Licenckulcs:",
+        "license_choice_opts": "1) Van licenckulcsom, beírom\n2) Nincs kulcsod? Ingyenes 30 napos próba e-mail-kóddal",
+        "license_prompt": "  QUORUM_LICENSE_KEY (licenc és próba: {url})",
+        "license_keep": "[meglévő marad]",
+        "license_required": "  A QUORUM_LICENSE_KEY kötelező, nélküle az orchestrator nem indul el.",
+        "trial_email_prompt": "  E-mail-címed (ide küldjük a kódot; üres = vissza)",
+        "trial_email_invalid": "  Ez nem tűnik e-mail-címnek.",
+        "trial_terms_intro": "  A próbához el kell fogadnod az ÁSZF-et és az adatkezelési tájékoztatót:\n    ÁSZF: {terms}\n    Adatkezelési tájékoztató: {privacy}",
+        "trial_terms_question": "Elfogadod?",
+        "trial_terms_opts": "1) Elfogadom\n2) Vissza",
+        "trial_marketing_question": "Küldhetünk időnként termékhíreket e-mailben?",
+        "trial_marketing_opts": "1) Nem\n2) Igen",
+        "trial_code_sent": "  Elküldtünk egy 6 jegyű kódot ide: {email}. {minutes} percig érvényes.",
+        "trial_code_prompt": "  A kód az e-mailből (üres = vissza)",
+        "trial_code_format": "  A kód 6 számjegy.",
+        "trial_code_invalid": "  Hibás kód, még {left} próba.",
+        "trial_code_expired_question": "A kód lejárt, vagy elfogytak a próbák:",
+        "trial_code_expired_opts": "1) Új kódot kérek\n2) Másik e-mail-cím\n3) Vissza",
+        "trial_already_used": "  Ehhez az e-mail-címhez már tartozik licenc vagy próba. Lépj be vele a portálra, és onnan másold ki a kulcsodat: {url}",
+        "trial_throttled": "  Túl sok kérés. Próbáld újra kb. {minutes} perc múlva, vagy kérj kulcsot a portálon: {url}",
+        "trial_network_error": "  A licencszerver nem érhető el. Kulcsot a portálon kérhetsz: {url}",
+        "trial_tls_error": "  A biztonságos kapcsolat a licencszerverrel nem jött létre (tanúsítvány-ellenőrzés). macOS-en futtasd a Python mappájában az 'Install Certificates.command'-ot. Portál: {url}",
+        "trial_rejected": "  A szerver elutasította a kérést: {msg}",
+        "trial_bad_key": "  A szerver váratlan formátumú kulcsot küldött, nem mentettük el. Kulcsot a portálon kérhetsz: {url}",
+        "trial_ok": "  A próbakulcs kész ({package}, lejár: {date}): {masked}\n  Másolatot e-mailben is küldtünk. Portál: {url}",
+        "health_trial_used_hint": "Ezen a gépen már futott próba, ezért a most kapott próbakulcs itt nem aktiválható. Licencet a portálon vehetsz (belépés a próbához megadott e-mail-címmel): {url}. Utána írd be az új kulcsot a .env-be (QUORUM_LICENSE_KEY), és futtasd újra a telepítőt (Frissítés).",
         "health_waiting": "Várakozás a QuorumAI indulására (http://localhost:{port}/health, legfeljebb 3 perc)",
         "health_failed": "A QuorumAI 3 percen belül nem válaszolt. Az orchestrator naplójának utolsó sorai:",
-        "health_license_hint": "A napló a licencet említi: ellenőrizd a kulcsot a .env-ben (QUORUM_LICENSE_KEY), majd futtasd újra a telepítőt, és válaszd a Frissítést. Segítség: https://license.quorumai.eu",
+        "health_license_hint": "A napló a licencet említi: ellenőrizd a kulcsot a .env-ben (QUORUM_LICENSE_KEY), majd futtasd újra a telepítőt, és válaszd a Frissítést. Segítség: {url}",
         "quick_voice_skipped": "Kevés a Docker memóriája ({gb} GB), ezért a beszédfelismerés és a felolvasás (Whisper + Piper) kimarad. Később a Módosítással felvehető.",
         "install_kind_question": "Hogyan telepítsünk?",
-        "install_kind_quick": "Gyors telepítés (ajánlott): csak a licenckulcsot kéri, minden mást alapértékkel állít be, és elindítja a QuorumAI-t",
+        "install_kind_quick": "Gyors telepítés (ajánlott): csak a licenckulcsot kéri (ha nincs, e-mail-kóddal ingyenes 30 napos próbát igényelhetsz), minden másra az alapértéket használja, és elindítja a QuorumAI-t",
         "install_kind_advanced": "Haladó: modulok, portok és kulcsok egyenként",
         "port_shifted": "{name}: a(z) {port} port foglalt, helyette: {new}",
         "env_backup": "A régi .env mentve ide: {path}",
@@ -196,7 +260,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "A Docker nem fut. Indítsd el a Docker Desktopot (macOS/Windows) vagy a docker szolgáltatást (Linux), majd nyomj Enter-t.",
         "docker_permission": "Nincs jogod a Dockerhez. Jelentkezz ki és be (docker csoport), vagy futtasd így: sg docker -c 'python3 install.py'",
         "docker_still_down": "A Docker továbbra sem érhető el:\n{err}",
-        "headless_no_license": "FIGYELEM: nincs licenckulcs (QUORUM_LICENSE_KEY), és nem volt terminál a bekéréséhez. Nélküle az orchestrator nem indul el. Futtasd a telepítőt terminálban, vagy add meg a QUORUM_LICENSE_KEY változót. Ingyenes 30 napos próba: https://license.quorumai.eu",
+        "headless_no_license": "FIGYELEM: nincs licenckulcs (QUORUM_LICENSE_KEY), és nem volt terminál a bekéréséhez. Nélküle az orchestrator nem indul el. Futtasd a telepítőt terminálban (e-mail-kóddal ingyenes 30 napos próbát is kérhet), vagy add meg a QUORUM_LICENSE_KEY változót. Kulcs és próba a portálon: {url}",
         "llm_hint": "Első lépés a GUI-ban: Beállítások > Providerek, itt adj meg egy LLM-szolgáltatót (API-kulcs vagy helyi Ollama).",
         "quick_summary": "Gyors telepítés ide: {dir}. Modulok: {mods}",
         "welcome": "Üdvözöl a QuorumAI telepítő!",
@@ -289,12 +353,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "de": {
         "lang_name": "Deutsch",
         "license_format_invalid": "Das sieht nicht wie ein Lizenzschlüssel aus. Er beginnt mit QL- und hat danach 32 Buchstaben/Ziffern in Gruppen (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Kopiere ihn aus der Lizenz-E-Mail.",
+        "license_choice_question": "Lizenzschlüssel:",
+        "license_choice_opts": "1) Ich habe einen Lizenzschlüssel und gebe ihn ein\n2) Kein Schlüssel? Kostenlose 30-Tage-Testversion mit E-Mail-Code",
+        "license_prompt": "  QUORUM_LICENSE_KEY (Lizenz und Testversion: {url})",
+        "license_keep": "[vorhandenen behalten]",
+        "license_required": "  QUORUM_LICENSE_KEY ist erforderlich, ohne ihn startet der Orchestrator nicht.",
+        "trial_email_prompt": "  Deine E-Mail-Adresse (wir senden den Code dorthin; leer = zurück)",
+        "trial_email_invalid": "  Das sieht nicht wie eine E-Mail-Adresse aus.",
+        "trial_terms_intro": "  Für die Testversion musst du die AGB und die Datenschutzerklärung akzeptieren:\n    AGB: {terms}\n    Datenschutzerklärung: {privacy}",
+        "trial_terms_question": "Akzeptierst du sie?",
+        "trial_terms_opts": "1) Ich akzeptiere\n2) Zurück",
+        "trial_marketing_question": "Dürfen wir dir gelegentlich Produktneuigkeiten per E-Mail senden?",
+        "trial_marketing_opts": "1) Nein\n2) Ja",
+        "trial_code_sent": "  Wir haben einen 6-stelligen Code an {email} gesendet. Er ist {minutes} Minuten gültig.",
+        "trial_code_prompt": "  Code aus der E-Mail (leer = zurück)",
+        "trial_code_format": "  Der Code hat 6 Ziffern.",
+        "trial_code_invalid": "  Falscher Code, noch {left} Versuche.",
+        "trial_code_expired_question": "Der Code ist abgelaufen oder es sind keine Versuche mehr übrig:",
+        "trial_code_expired_opts": "1) Neuen Code senden\n2) Andere E-Mail-Adresse verwenden\n3) Zurück",
+        "trial_already_used": "  Zu dieser E-Mail-Adresse gibt es bereits eine Lizenz oder Testversion. Melde dich damit im Portal an und kopiere deinen Schlüssel von dort: {url}",
+        "trial_throttled": "  Zu viele Anfragen. Versuche es in etwa {minutes} Minuten erneut oder hol dir einen Schlüssel im Portal: {url}",
+        "trial_network_error": "  Der Lizenzserver ist nicht erreichbar. Einen Schlüssel bekommst du im Portal: {url}",
+        "trial_tls_error": "  Die sichere Verbindung zum Lizenzserver ist fehlgeschlagen (Zertifikatsprüfung). Führe unter macOS im Python-Ordner 'Install Certificates.command' aus. Portal: {url}",
+        "trial_rejected": "  Der Server hat die Anfrage abgelehnt: {msg}",
+        "trial_bad_key": "  Der Server hat einen Schlüssel in unerwartetem Format gesendet, er wurde nicht gespeichert. Hol dir einen Schlüssel im Portal: {url}",
+        "trial_ok": "  Testschlüssel bereit ({package}, gültig bis {date}): {masked}\n  Eine Kopie wurde auch per E-Mail gesendet. Portal: {url}",
+        "health_trial_used_hint": "Auf diesem Rechner lief bereits eine Testversion, daher kann der neue Testschlüssel hier nicht aktiviert werden. Eine Lizenz kannst du im Portal kaufen (Anmeldung mit der E-Mail-Adresse der Testversion): {url}. Trage dann den neuen Schlüssel in .env ein (QUORUM_LICENSE_KEY) und starte den Installer erneut (Aktualisieren).",
         "health_waiting": "Warte auf den Start von QuorumAI (http://localhost:{port}/health, bis zu 3 Minuten)",
         "health_failed": "QuorumAI hat innerhalb von 3 Minuten nicht geantwortet. Die letzten Zeilen des Orchestrator-Logs:",
-        "health_license_hint": "Das Log erwähnt die Lizenz: prüfe den Schlüssel in .env (QUORUM_LICENSE_KEY), starte dann den Installer erneut und wähle Aktualisieren. Hilfe: https://license.quorumai.eu",
+        "health_license_hint": "Das Log erwähnt die Lizenz: prüfe den Schlüssel in .env (QUORUM_LICENSE_KEY), starte dann den Installer erneut und wähle Aktualisieren. Hilfe: {url}",
         "quick_voice_skipped": "Docker hat wenig Speicher ({gb} GB), daher werden Spracherkennung und Vorlesen (Whisper + Piper) ausgelassen. Später über Ändern hinzufügbar.",
         "install_kind_question": "Wie möchtest du installieren?",
-        "install_kind_quick": "Schnellinstallation (empfohlen): fragt nur den Lizenzschlüssel ab, setzt alles andere auf Standardwerte und startet QuorumAI",
+        "install_kind_quick": "Schnellinstallation (empfohlen): fragt nur den Lizenzschlüssel ab (kein Schlüssel? fordere eine kostenlose 30-Tage-Testversion mit E-Mail-Code an), setzt alles andere auf Standardwerte und startet QuorumAI",
         "install_kind_advanced": "Erweitert: Module, Ports und Schlüssel einzeln wählen",
         "port_shifted": "{name}: Port {port} ist belegt, stattdessen {new}",
         "env_backup": "Bisherige .env gesichert unter: {path}",
@@ -307,7 +397,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker läuft nicht. Starte Docker Desktop (macOS/Windows) oder den Docker-Dienst (Linux) und drücke dann Enter.",
         "docker_permission": "Keine Berechtigung für Docker. Ab- und wieder anmelden (Gruppe docker) oder ausführen: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker ist weiterhin nicht erreichbar:\n{err}",
-        "headless_no_license": "WARNUNG: kein Lizenzschlüssel (QUORUM_LICENSE_KEY) und kein Terminal zur Abfrage. Ohne ihn startet der Orchestrator nicht. Installer im Terminal ausführen oder QUORUM_LICENSE_KEY setzen. Kostenlose 30-Tage-Testversion: https://license.quorumai.eu",
+        "headless_no_license": "WARNUNG: kein Lizenzschlüssel (QUORUM_LICENSE_KEY) und kein Terminal zur Abfrage. Ohne ihn startet der Orchestrator nicht. Installer im Terminal ausführen (er kann eine kostenlose 30-Tage-Testversion mit E-Mail-Code anfordern) oder QUORUM_LICENSE_KEY setzen. Schlüssel und Testversion im Portal: {url}",
         "llm_hint": "Erster Schritt in der GUI: Einstellungen > Provider, dort einen LLM-Anbieter hinzufügen (API-Schlüssel oder lokales Ollama).",
         "quick_summary": "Schnellinstallation nach {dir}. Module: {mods}",
         "welcome": "Willkommen beim QuorumAI-Installer!",
@@ -400,12 +490,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "fr": {
         "lang_name": "Français",
         "license_format_invalid": "Cela ne ressemble pas à une clé de licence. Elle commence par QL- suivi de 32 lettres/chiffres en groupes (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Copiez-la depuis l'e-mail de licence.",
+        "license_choice_question": "Clé de licence :",
+        "license_choice_opts": "1) J'ai une clé de licence, je la saisis\n2) Pas de clé ? Essai gratuit de 30 jours avec un code par e-mail",
+        "license_prompt": "  QUORUM_LICENSE_KEY (licence et essai : {url})",
+        "license_keep": "[conserver l'existante]",
+        "license_required": "  QUORUM_LICENSE_KEY est obligatoire, l'orchestrateur ne démarrera pas sans elle.",
+        "trial_email_prompt": "  Votre adresse e-mail (nous y envoyons le code ; vide = retour)",
+        "trial_email_invalid": "  Cela ne ressemble pas à une adresse e-mail.",
+        "trial_terms_intro": "  L'essai nécessite d'accepter les Conditions générales et la Politique de confidentialité :\n    Conditions générales : {terms}\n    Politique de confidentialité : {privacy}",
+        "trial_terms_question": "Les acceptez-vous ?",
+        "trial_terms_opts": "1) J'accepte\n2) Retour",
+        "trial_marketing_question": "Pouvons-nous vous envoyer de temps en temps des nouveautés produit par e-mail ?",
+        "trial_marketing_opts": "1) Non\n2) Oui",
+        "trial_code_sent": "  Nous avons envoyé un code à 6 chiffres à {email}. Il est valable {minutes} minutes.",
+        "trial_code_prompt": "  Code reçu par e-mail (vide = retour)",
+        "trial_code_format": "  Le code comporte 6 chiffres.",
+        "trial_code_invalid": "  Code incorrect, encore {left} tentatives.",
+        "trial_code_expired_question": "Le code a expiré ou il ne reste plus de tentatives :",
+        "trial_code_expired_opts": "1) Envoyer un nouveau code\n2) Utiliser une autre adresse e-mail\n3) Retour",
+        "trial_already_used": "  Cette adresse e-mail a déjà une licence ou un essai. Connectez-vous au portail avec elle et copiez-y votre clé : {url}",
+        "trial_throttled": "  Trop de requêtes. Réessayez dans environ {minutes} minutes, ou obtenez une clé sur le portail : {url}",
+        "trial_network_error": "  Le serveur de licences est injoignable. Vous pouvez obtenir une clé sur le portail : {url}",
+        "trial_tls_error": "  La connexion sécurisée au serveur de licences a échoué (vérification du certificat). Sous macOS, lancez 'Install Certificates.command' dans le dossier Python. Portail : {url}",
+        "trial_rejected": "  Le serveur a refusé la demande : {msg}",
+        "trial_bad_key": "  Le serveur a envoyé une clé dans un format inattendu, elle n'a pas été enregistrée. Obtenez une clé sur le portail : {url}",
+        "trial_ok": "  Clé d'essai prête ({package}, valable jusqu'au {date}) : {masked}\n  Une copie a aussi été envoyée par e-mail. Portail : {url}",
+        "health_trial_used_hint": "Cette machine a déjà eu un essai, la nouvelle clé d'essai ne peut donc pas être activée ici. Vous pouvez acheter une licence sur le portail (connectez-vous avec l'adresse e-mail utilisée pour l'essai) : {url}. Mettez ensuite la nouvelle clé dans .env (QUORUM_LICENSE_KEY) et relancez l'installateur (Mettre à jour).",
         "health_waiting": "Attente du démarrage de QuorumAI (http://localhost:{port}/health, jusqu'à 3 minutes)",
         "health_failed": "QuorumAI n'a pas répondu en 3 minutes. Dernières lignes du journal de l'orchestrateur :",
-        "health_license_hint": "Le journal mentionne la licence : vérifiez la clé dans .env (QUORUM_LICENSE_KEY), puis relancez l'installateur et choisissez Mettre à jour. Aide : https://license.quorumai.eu",
+        "health_license_hint": "Le journal mentionne la licence : vérifiez la clé dans .env (QUORUM_LICENSE_KEY), puis relancez l'installateur et choisissez Mettre à jour. Aide : {url}",
         "quick_voice_skipped": "Docker dispose de peu de mémoire ({gb} Go), la reconnaissance vocale et la lecture à voix haute (Whisper + Piper) sont donc omises. Ajout possible plus tard via Modifier.",
         "install_kind_question": "Comment souhaitez-vous installer ?",
-        "install_kind_quick": "Installation rapide (recommandée) : demande seulement la clé de licence, utilise les valeurs par défaut et démarre QuorumAI",
+        "install_kind_quick": "Installation rapide (recommandée) : demande seulement la clé de licence (pas de clé ? demandez un essai gratuit de 30 jours avec un code par e-mail), utilise les valeurs par défaut et démarre QuorumAI",
         "install_kind_advanced": "Avancée : choisir modules, ports et clés un par un",
         "port_shifted": "{name} : le port {port} est occupé, utilisation de {new}",
         "env_backup": "Ancien fichier .env sauvegardé dans : {path}",
@@ -418,7 +534,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker ne tourne pas. Démarrez Docker Desktop (macOS/Windows) ou le service docker (Linux), puis appuyez sur Entrée.",
         "docker_permission": "Pas de permission pour Docker. Déconnectez-vous puis reconnectez-vous (groupe docker), ou lancez : sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker reste injoignable :\n{err}",
-        "headless_no_license": "ATTENTION : aucune clé de licence (QUORUM_LICENSE_KEY) et aucun terminal pour la demander. L'orchestrateur ne démarrera pas sans elle. Lancez l'installateur dans un terminal ou définissez QUORUM_LICENSE_KEY. Essai gratuit de 30 jours : https://license.quorumai.eu",
+        "headless_no_license": "ATTENTION : aucune clé de licence (QUORUM_LICENSE_KEY) et aucun terminal pour la demander. L'orchestrateur ne démarrera pas sans elle. Lancez l'installateur dans un terminal (il peut demander un essai gratuit de 30 jours avec un code par e-mail) ou définissez QUORUM_LICENSE_KEY. Clé et essai sur le portail : {url}",
         "llm_hint": "Première étape dans la GUI : Paramètres > Fournisseurs, ajoutez-y un fournisseur LLM (clé API ou Ollama local).",
         "quick_summary": "Installation rapide dans {dir}. Modules : {mods}",
         "welcome": "Bienvenue dans l'installateur QuorumAI !",
@@ -511,12 +627,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "es": {
         "lang_name": "Español",
         "license_format_invalid": "Esto no parece una clave de licencia. Empieza por QL- seguido de 32 letras/dígitos en grupos (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Cópiala del correo de la licencia.",
+        "license_choice_question": "Clave de licencia:",
+        "license_choice_opts": "1) Tengo una clave de licencia, la introduzco\n2) ¿No tienes clave? Prueba gratuita de 30 días con un código por correo",
+        "license_prompt": "  QUORUM_LICENSE_KEY (licencia y prueba: {url})",
+        "license_keep": "[mantener la actual]",
+        "license_required": "  QUORUM_LICENSE_KEY es obligatoria, el orquestador no arrancará sin ella.",
+        "trial_email_prompt": "  Tu dirección de correo (te enviamos el código aquí; vacío = volver)",
+        "trial_email_invalid": "  Esto no parece una dirección de correo.",
+        "trial_terms_intro": "  La prueba requiere aceptar los Términos y condiciones y el Aviso de privacidad:\n    Términos y condiciones: {terms}\n    Aviso de privacidad: {privacy}",
+        "trial_terms_question": "¿Los aceptas?",
+        "trial_terms_opts": "1) Acepto\n2) Volver",
+        "trial_marketing_question": "¿Podemos enviarte de vez en cuando novedades del producto por correo?",
+        "trial_marketing_opts": "1) No\n2) Sí",
+        "trial_code_sent": "  Hemos enviado un código de 6 dígitos a {email}. Es válido durante {minutes} minutos.",
+        "trial_code_prompt": "  Código del correo (vacío = volver)",
+        "trial_code_format": "  El código tiene 6 dígitos.",
+        "trial_code_invalid": "  Código incorrecto, quedan {left} intentos.",
+        "trial_code_expired_question": "El código ha caducado o no quedan intentos:",
+        "trial_code_expired_opts": "1) Enviar un código nuevo\n2) Usar otra dirección de correo\n3) Volver",
+        "trial_already_used": "  Esta dirección de correo ya tiene una licencia o una prueba. Inicia sesión en el portal con ella y copia tu clave desde allí: {url}",
+        "trial_throttled": "  Demasiadas solicitudes. Vuelve a intentarlo en unos {minutes} minutos o consigue una clave en el portal: {url}",
+        "trial_network_error": "  No se puede contactar con el servidor de licencias. Puedes conseguir una clave en el portal: {url}",
+        "trial_tls_error": "  Ha fallado la conexión segura con el servidor de licencias (comprobación del certificado). En macOS ejecuta 'Install Certificates.command' en la carpeta de Python. Portal: {url}",
+        "trial_rejected": "  El servidor rechazó la solicitud: {msg}",
+        "trial_bad_key": "  El servidor envió una clave con un formato inesperado, no se ha guardado. Consigue una clave en el portal: {url}",
+        "trial_ok": "  Clave de prueba lista ({package}, válida hasta {date}): {masked}\n  También se ha enviado una copia por correo. Portal: {url}",
+        "health_trial_used_hint": "Esta máquina ya tuvo una prueba, así que la nueva clave de prueba no se puede activar aquí. Puedes comprar una licencia en el portal (inicia sesión con la dirección de correo usada para la prueba): {url}. Después pon la nueva clave en .env (QUORUM_LICENSE_KEY) y vuelve a ejecutar el instalador (Actualizar).",
         "health_waiting": "Esperando a que QuorumAI arranque (http://localhost:{port}/health, hasta 3 minutos)",
         "health_failed": "QuorumAI no respondió en 3 minutos. Últimas líneas del registro del orquestador:",
-        "health_license_hint": "El registro menciona la licencia: revisa la clave en .env (QUORUM_LICENSE_KEY), vuelve a ejecutar el instalador y elige Actualizar. Ayuda: https://license.quorumai.eu",
+        "health_license_hint": "El registro menciona la licencia: revisa la clave en .env (QUORUM_LICENSE_KEY), vuelve a ejecutar el instalador y elige Actualizar. Ayuda: {url}",
         "quick_voice_skipped": "Docker tiene poca memoria ({gb} GB), así que se omiten el reconocimiento de voz y la lectura en voz alta (Whisper + Piper). Puedes añadirlos luego con Modificar.",
         "install_kind_question": "¿Cómo quieres instalar?",
-        "install_kind_quick": "Instalación rápida (recomendada): solo pide la clave de licencia, usa valores por defecto e inicia QuorumAI",
+        "install_kind_quick": "Instalación rápida (recomendada): solo pide la clave de licencia (¿no tienes clave? solicita una prueba gratuita de 30 días con un código por correo), usa valores por defecto e inicia QuorumAI",
         "install_kind_advanced": "Avanzada: elegir módulos, puertos y claves uno a uno",
         "port_shifted": "{name}: el puerto {port} está ocupado, se usa {new}",
         "env_backup": "Archivo .env anterior guardado en: {path}",
@@ -529,7 +671,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker no está en marcha. Inicia Docker Desktop (macOS/Windows) o el servicio docker (Linux) y pulsa Intro.",
         "docker_permission": "No tienes permiso para usar Docker. Cierra sesión y vuelve a entrar (grupo docker) o ejecuta: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker sigue sin estar disponible:\n{err}",
-        "headless_no_license": "AVISO: no hay clave de licencia (QUORUM_LICENSE_KEY) ni terminal para pedirla. El orquestador no arrancará sin ella. Ejecuta el instalador en un terminal o define QUORUM_LICENSE_KEY. Prueba gratuita de 30 días: https://license.quorumai.eu",
+        "headless_no_license": "AVISO: no hay clave de licencia (QUORUM_LICENSE_KEY) ni terminal para pedirla. El orquestador no arrancará sin ella. Ejecuta el instalador en un terminal (puede solicitar una prueba gratuita de 30 días con un código por correo) o define QUORUM_LICENSE_KEY. Clave y prueba en el portal: {url}",
         "llm_hint": "Primer paso en la GUI: Ajustes > Proveedores, añade ahí un proveedor LLM (clave API u Ollama local).",
         "quick_summary": "Instalación rápida en {dir}. Módulos: {mods}",
         "welcome": "¡Bienvenido al instalador de QuorumAI!",
@@ -622,12 +764,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "pt": {
         "lang_name": "Português",
         "license_format_invalid": "Isto não parece uma chave de licença. Começa por QL- seguido de 32 letras/dígitos em grupos (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Copie-a do e-mail da licença.",
+        "license_choice_question": "Chave de licença:",
+        "license_choice_opts": "1) Tenho uma chave de licença, vou introduzi-la\n2) Sem chave? Teste gratuito de 30 dias com um código por e-mail",
+        "license_prompt": "  QUORUM_LICENSE_KEY (licença e teste: {url})",
+        "license_keep": "[manter a existente]",
+        "license_required": "  QUORUM_LICENSE_KEY é obrigatória, o orquestrador não arranca sem ela.",
+        "trial_email_prompt": "  O seu endereço de e-mail (enviamos o código para aqui; vazio = voltar)",
+        "trial_email_invalid": "  Isto não parece um endereço de e-mail.",
+        "trial_terms_intro": "  O teste exige aceitar os Termos e Condições e o Aviso de Privacidade:\n    Termos e Condições: {terms}\n    Aviso de Privacidade: {privacy}",
+        "trial_terms_question": "Aceita-os?",
+        "trial_terms_opts": "1) Aceito\n2) Voltar",
+        "trial_marketing_question": "Podemos enviar-lhe ocasionalmente novidades do produto por e-mail?",
+        "trial_marketing_opts": "1) Não\n2) Sim",
+        "trial_code_sent": "  Enviámos um código de 6 dígitos para {email}. É válido durante {minutes} minutos.",
+        "trial_code_prompt": "  Código do e-mail (vazio = voltar)",
+        "trial_code_format": "  O código tem 6 dígitos.",
+        "trial_code_invalid": "  Código errado, restam {left} tentativas.",
+        "trial_code_expired_question": "O código expirou ou já não há tentativas:",
+        "trial_code_expired_opts": "1) Enviar um novo código\n2) Usar outro endereço de e-mail\n3) Voltar",
+        "trial_already_used": "  Este endereço de e-mail já tem uma licença ou um teste. Inicie sessão no portal com ele e copie a sua chave a partir daí: {url}",
+        "trial_throttled": "  Demasiados pedidos. Tente de novo dentro de cerca de {minutes} minutos ou obtenha uma chave no portal: {url}",
+        "trial_network_error": "  Não é possível contactar o servidor de licenças. Pode obter uma chave no portal: {url}",
+        "trial_tls_error": "  A ligação segura ao servidor de licenças falhou (verificação do certificado). No macOS execute 'Install Certificates.command' na pasta do Python. Portal: {url}",
+        "trial_rejected": "  O servidor rejeitou o pedido: {msg}",
+        "trial_bad_key": "  O servidor enviou uma chave num formato inesperado, não foi guardada. Obtenha uma chave no portal: {url}",
+        "trial_ok": "  Chave de teste pronta ({package}, válida até {date}): {masked}\n  Também foi enviada uma cópia por e-mail. Portal: {url}",
+        "health_trial_used_hint": "Esta máquina já teve um teste, por isso a nova chave de teste não pode ser ativada aqui. Pode comprar uma licença no portal (inicie sessão com o endereço de e-mail usado no teste): {url}. Depois coloque a nova chave no .env (QUORUM_LICENSE_KEY) e execute de novo o instalador (Atualizar).",
         "health_waiting": "A aguardar o arranque do QuorumAI (http://localhost:{port}/health, até 3 minutos)",
         "health_failed": "O QuorumAI não respondeu em 3 minutos. Últimas linhas do registo do orquestrador:",
-        "health_license_hint": "O registo menciona a licença: verifique a chave no .env (QUORUM_LICENSE_KEY), execute de novo o instalador e escolha Atualizar. Ajuda: https://license.quorumai.eu",
+        "health_license_hint": "O registo menciona a licença: verifique a chave no .env (QUORUM_LICENSE_KEY), execute de novo o instalador e escolha Atualizar. Ajuda: {url}",
         "quick_voice_skipped": "O Docker tem pouca memória ({gb} GB), por isso o reconhecimento de voz e a leitura em voz alta (Whisper + Piper) ficam de fora. Pode adicioná-los depois com Modificar.",
         "install_kind_question": "Como pretende instalar?",
-        "install_kind_quick": "Instalação rápida (recomendada): pede apenas a chave de licença, usa valores padrão e inicia o QuorumAI",
+        "install_kind_quick": "Instalação rápida (recomendada): pede apenas a chave de licença (sem chave? peça um teste gratuito de 30 dias com um código por e-mail), usa valores padrão e inicia o QuorumAI",
         "install_kind_advanced": "Avançada: escolher módulos, portas e chaves um a um",
         "port_shifted": "{name}: a porta {port} está ocupada, a usar {new}",
         "env_backup": "Ficheiro .env anterior guardado em: {path}",
@@ -640,7 +808,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "O Docker não está a correr. Inicie o Docker Desktop (macOS/Windows) ou o serviço docker (Linux) e prima Enter.",
         "docker_permission": "Sem permissão para usar o Docker. Termine a sessão e entre de novo (grupo docker) ou execute: sg docker -c 'python3 install.py'",
         "docker_still_down": "O Docker continua inacessível:\n{err}",
-        "headless_no_license": "AVISO: sem chave de licença (QUORUM_LICENSE_KEY) e sem terminal para a pedir. O orquestrador não arranca sem ela. Execute o instalador num terminal ou defina QUORUM_LICENSE_KEY. Teste gratuito de 30 dias: https://license.quorumai.eu",
+        "headless_no_license": "AVISO: sem chave de licença (QUORUM_LICENSE_KEY) e sem terminal para a pedir. O orquestrador não arranca sem ela. Execute o instalador num terminal (pode pedir um teste gratuito de 30 dias com um código por e-mail) ou defina QUORUM_LICENSE_KEY. Chave e teste no portal: {url}",
         "llm_hint": "Primeiro passo na GUI: Definições > Fornecedores, adicione aí um fornecedor LLM (chave API ou Ollama local).",
         "quick_summary": "Instalação rápida em {dir}. Módulos: {mods}",
         "welcome": "Bem-vindo ao instalador QuorumAI!",
@@ -733,12 +901,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "ru": {
         "lang_name": "Русский",
         "license_format_invalid": "Это не похоже на лицензионный ключ. Он начинается с QL-, далее 32 буквы/цифры группами (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Скопируйте его из письма с лицензией.",
+        "license_choice_question": "Лицензионный ключ:",
+        "license_choice_opts": "1) У меня есть лицензионный ключ, введу его\n2) Нет ключа? Бесплатный 30-дневный пробный период с кодом по электронной почте",
+        "license_prompt": "  QUORUM_LICENSE_KEY (лицензия и пробный период: {url})",
+        "license_keep": "[оставить текущий]",
+        "license_required": "  QUORUM_LICENSE_KEY обязателен, без него оркестратор не запустится.",
+        "trial_email_prompt": "  Ваш адрес электронной почты (сюда придёт код; пусто = назад)",
+        "trial_email_invalid": "  Это не похоже на адрес электронной почты.",
+        "trial_terms_intro": "  Для пробного периода нужно принять Условия использования и Политику конфиденциальности:\n    Условия использования: {terms}\n    Политика конфиденциальности: {privacy}",
+        "trial_terms_question": "Вы их принимаете?",
+        "trial_terms_opts": "1) Принимаю\n2) Назад",
+        "trial_marketing_question": "Можно иногда присылать вам новости о продукте по электронной почте?",
+        "trial_marketing_opts": "1) Нет\n2) Да",
+        "trial_code_sent": "  Мы отправили 6-значный код на {email}. Он действителен {minutes} мин.",
+        "trial_code_prompt": "  Код из письма (пусто = назад)",
+        "trial_code_format": "  Код состоит из 6 цифр.",
+        "trial_code_invalid": "  Неверный код, осталось попыток: {left}.",
+        "trial_code_expired_question": "Срок действия кода истёк или попытки закончились:",
+        "trial_code_expired_opts": "1) Отправить новый код\n2) Указать другой адрес электронной почты\n3) Назад",
+        "trial_already_used": "  Для этого адреса электронной почты уже есть лицензия или пробный период. Войдите с ним на портал и скопируйте ключ оттуда: {url}",
+        "trial_throttled": "  Слишком много запросов. Повторите примерно через {minutes} мин. или получите ключ на портале: {url}",
+        "trial_network_error": "  Сервер лицензий недоступен. Ключ можно получить на портале: {url}",
+        "trial_tls_error": "  Не удалось установить защищённое соединение с сервером лицензий (проверка сертификата). В macOS запустите 'Install Certificates.command' в папке Python. Портал: {url}",
+        "trial_rejected": "  Сервер отклонил запрос: {msg}",
+        "trial_bad_key": "  Сервер прислал ключ в неожиданном формате, он не сохранён. Получите ключ на портале: {url}",
+        "trial_ok": "  Пробный ключ готов ({package}, действует до {date}): {masked}\n  Копия также отправлена по электронной почте. Портал: {url}",
+        "health_trial_used_hint": "На этом компьютере уже был пробный период, поэтому новый пробный ключ здесь активировать нельзя. Лицензию можно купить на портале (войдите с адресом электронной почты, указанным для пробного периода): {url}. Затем впишите новый ключ в .env (QUORUM_LICENSE_KEY) и снова запустите установщик («Обновить»).",
         "health_waiting": "Ожидание запуска QuorumAI (http://localhost:{port}/health, до 3 минут)",
         "health_failed": "QuorumAI не ответил за 3 минуты. Последние строки журнала оркестратора:",
-        "health_license_hint": "В журнале упоминается лицензия: проверьте ключ в .env (QUORUM_LICENSE_KEY), затем снова запустите установщик и выберите «Обновить». Помощь: https://license.quorumai.eu",
+        "health_license_hint": "В журнале упоминается лицензия: проверьте ключ в .env (QUORUM_LICENSE_KEY), затем снова запустите установщик и выберите «Обновить». Помощь: {url}",
         "quick_voice_skipped": "У Docker мало памяти ({gb} ГБ), поэтому распознавание речи и озвучивание (Whisper + Piper) не устанавливаются. Их можно добавить позже через «Изменить».",
         "install_kind_question": "Как установить?",
-        "install_kind_quick": "Быстрая установка (рекомендуется): спрашивает только лицензионный ключ, остальное по умолчанию, и запускает QuorumAI",
+        "install_kind_quick": "Быстрая установка (рекомендуется): спрашивает только лицензионный ключ (нет ключа? запросите бесплатный 30-дневный пробный период с кодом по электронной почте), остальное по умолчанию, и запускает QuorumAI",
         "install_kind_advanced": "Расширенная: модули, порты и ключи по одному",
         "port_shifted": "{name}: порт {port} занят, используется {new}",
         "env_backup": "Прежний .env сохранён в: {path}",
@@ -751,7 +945,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker не запущен. Запустите Docker Desktop (macOS/Windows) или службу docker (Linux) и нажмите Enter.",
         "docker_permission": "Нет прав на Docker. Выйдите из системы и войдите снова (группа docker) или выполните: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker по-прежнему недоступен:\n{err}",
-        "headless_no_license": "ВНИМАНИЕ: нет лицензионного ключа (QUORUM_LICENSE_KEY) и нет терминала, чтобы его запросить. Без него оркестратор не запустится. Запустите установщик в терминале или задайте QUORUM_LICENSE_KEY. Бесплатный 30-дневный пробный период: https://license.quorumai.eu",
+        "headless_no_license": "ВНИМАНИЕ: нет лицензионного ключа (QUORUM_LICENSE_KEY) и нет терминала, чтобы его запросить. Без него оркестратор не запустится. Запустите установщик в терминале (он может запросить бесплатный 30-дневный пробный период с кодом по электронной почте) или задайте QUORUM_LICENSE_KEY. Ключ и пробный период на портале: {url}",
         "llm_hint": "Первый шаг в GUI: Настройки > Провайдеры, добавьте там LLM-провайдера (API-ключ или локальный Ollama).",
         "quick_summary": "Быстрая установка в {dir}. Модули: {mods}",
         "welcome": "Добро пожаловать в установщик QuorumAI!",
@@ -844,12 +1038,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "nl": {
         "lang_name": "Nederlands",
         "license_format_invalid": "Dit lijkt geen licentiesleutel. Hij begint met QL- gevolgd door 32 letters/cijfers in groepen (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Kopieer hem uit de licentiemail.",
+        "license_choice_question": "Licentiesleutel:",
+        "license_choice_opts": "1) Ik heb een licentiesleutel, ik voer hem in\n2) Geen sleutel? Gratis proefperiode van 30 dagen met een e-mailcode",
+        "license_prompt": "  QUORUM_LICENSE_KEY (licentie en proefperiode: {url})",
+        "license_keep": "[bestaande behouden]",
+        "license_required": "  QUORUM_LICENSE_KEY is verplicht, zonder sleutel start de orchestrator niet.",
+        "trial_email_prompt": "  Je e-mailadres (we sturen de code hierheen; leeg = terug)",
+        "trial_email_invalid": "  Dit lijkt geen e-mailadres.",
+        "trial_terms_intro": "  Voor de proefperiode moet je de Algemene voorwaarden en de Privacyverklaring accepteren:\n    Algemene voorwaarden: {terms}\n    Privacyverklaring: {privacy}",
+        "trial_terms_question": "Ga je hiermee akkoord?",
+        "trial_terms_opts": "1) Ik ga akkoord\n2) Terug",
+        "trial_marketing_question": "Mogen we je af en toe productnieuws per e-mail sturen?",
+        "trial_marketing_opts": "1) Nee\n2) Ja",
+        "trial_code_sent": "  We hebben een 6-cijferige code naar {email} gestuurd. Hij is {minutes} minuten geldig.",
+        "trial_code_prompt": "  Code uit de e-mail (leeg = terug)",
+        "trial_code_format": "  De code bestaat uit 6 cijfers.",
+        "trial_code_invalid": "  Verkeerde code, nog {left} pogingen.",
+        "trial_code_expired_question": "De code is verlopen of er zijn geen pogingen meer over:",
+        "trial_code_expired_opts": "1) Nieuwe code sturen\n2) Ander e-mailadres gebruiken\n3) Terug",
+        "trial_already_used": "  Dit e-mailadres heeft al een licentie of proefperiode. Log ermee in op het portaal en kopieer daar je sleutel: {url}",
+        "trial_throttled": "  Te veel verzoeken. Probeer het over ongeveer {minutes} minuten opnieuw, of haal een sleutel op het portaal: {url}",
+        "trial_network_error": "  De licentieserver is niet bereikbaar. Je kunt een sleutel krijgen op het portaal: {url}",
+        "trial_tls_error": "  De beveiligde verbinding met de licentieserver is mislukt (certificaatcontrole). Voer op macOS 'Install Certificates.command' uit in de Python-map. Portaal: {url}",
+        "trial_rejected": "  De server heeft het verzoek geweigerd: {msg}",
+        "trial_bad_key": "  De server stuurde een sleutel in een onverwacht formaat, deze is niet opgeslagen. Haal een sleutel op het portaal: {url}",
+        "trial_ok": "  Proefsleutel klaar ({package}, geldig tot {date}): {masked}\n  Er is ook een kopie per e-mail verstuurd. Portaal: {url}",
+        "health_trial_used_hint": "Op deze machine is al een proefperiode gebruikt, dus de nieuwe proefsleutel kan hier niet worden geactiveerd. Je kunt een licentie kopen op het portaal (log in met het e-mailadres van de proefperiode): {url}. Zet daarna de nieuwe sleutel in .env (QUORUM_LICENSE_KEY) en start de installer opnieuw (Bijwerken).",
         "health_waiting": "Wachten tot QuorumAI gestart is (http://localhost:{port}/health, maximaal 3 minuten)",
         "health_failed": "QuorumAI antwoordde niet binnen 3 minuten. De laatste regels van het orchestrator-log:",
-        "health_license_hint": "Het log noemt de licentie: controleer de sleutel in .env (QUORUM_LICENSE_KEY), start de installer opnieuw en kies Bijwerken. Hulp: https://license.quorumai.eu",
+        "health_license_hint": "Het log noemt de licentie: controleer de sleutel in .env (QUORUM_LICENSE_KEY), start de installer opnieuw en kies Bijwerken. Hulp: {url}",
         "quick_voice_skipped": "Docker heeft weinig geheugen ({gb} GB), dus spraakherkenning en voorlezen (Whisper + Piper) worden overgeslagen. Later toe te voegen via Wijzigen.",
         "install_kind_question": "Hoe wil je installeren?",
-        "install_kind_quick": "Snelle installatie (aanbevolen): vraagt alleen de licentiesleutel, gebruikt standaardwaarden en start QuorumAI",
+        "install_kind_quick": "Snelle installatie (aanbevolen): vraagt alleen de licentiesleutel (geen sleutel? vraag een gratis proefperiode van 30 dagen aan met een e-mailcode), gebruikt standaardwaarden en start QuorumAI",
         "install_kind_advanced": "Geavanceerd: modules, poorten en sleutels één voor één kiezen",
         "port_shifted": "{name}: poort {port} is bezet, {new} wordt gebruikt",
         "env_backup": "Vorige .env opgeslagen in: {path}",
@@ -862,7 +1082,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker draait niet. Start Docker Desktop (macOS/Windows) of de docker-service (Linux) en druk op Enter.",
         "docker_permission": "Geen toestemming voor Docker. Log uit en weer in (groep docker) of voer uit: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker is nog steeds niet bereikbaar:\n{err}",
-        "headless_no_license": "WAARSCHUWING: geen licentiesleutel (QUORUM_LICENSE_KEY) en geen terminal om erom te vragen. Zonder sleutel start de orchestrator niet. Voer de installer uit in een terminal of stel QUORUM_LICENSE_KEY in. Gratis proefperiode van 30 dagen: https://license.quorumai.eu",
+        "headless_no_license": "WAARSCHUWING: geen licentiesleutel (QUORUM_LICENSE_KEY) en geen terminal om erom te vragen. Zonder sleutel start de orchestrator niet. Voer de installer uit in een terminal (die kan een gratis proefperiode van 30 dagen aanvragen met een e-mailcode) of stel QUORUM_LICENSE_KEY in. Sleutel en proefperiode op het portaal: {url}",
         "llm_hint": "Eerste stap in de GUI: Instellingen > Providers, voeg daar een LLM-provider toe (API-sleutel of lokale Ollama).",
         "quick_summary": "Snelle installatie in {dir}. Modules: {mods}",
         "welcome": "Welkom bij de QuorumAI-installer!",
@@ -955,12 +1175,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "pl": {
         "lang_name": "Polski",
         "license_format_invalid": "To nie wygląda na klucz licencyjny. Zaczyna się od QL-, potem 32 litery/cyfry w grupach (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Skopiuj go z e-maila z licencją.",
+        "license_choice_question": "Klucz licencyjny:",
+        "license_choice_opts": "1) Mam klucz licencyjny, wpiszę go\n2) Nie masz klucza? Darmowy 30-dniowy okres próbny z kodem e-mail",
+        "license_prompt": "  QUORUM_LICENSE_KEY (licencja i okres próbny: {url})",
+        "license_keep": "[zachowaj istniejący]",
+        "license_required": "  QUORUM_LICENSE_KEY jest wymagany, bez niego orchestrator się nie uruchomi.",
+        "trial_email_prompt": "  Twój adres e-mail (wyślemy tu kod; puste = wstecz)",
+        "trial_email_invalid": "  To nie wygląda na adres e-mail.",
+        "trial_terms_intro": "  Okres próbny wymaga akceptacji Regulaminu i Polityki prywatności:\n    Regulamin: {terms}\n    Polityka prywatności: {privacy}",
+        "trial_terms_question": "Akceptujesz je?",
+        "trial_terms_opts": "1) Akceptuję\n2) Wstecz",
+        "trial_marketing_question": "Czy możemy czasem wysyłać ci nowości o produkcie e-mailem?",
+        "trial_marketing_opts": "1) Nie\n2) Tak",
+        "trial_code_sent": "  Wysłaliśmy 6-cyfrowy kod na {email}. Jest ważny przez {minutes} min.",
+        "trial_code_prompt": "  Kod z e-maila (puste = wstecz)",
+        "trial_code_format": "  Kod ma 6 cyfr.",
+        "trial_code_invalid": "  Błędny kod, pozostało prób: {left}.",
+        "trial_code_expired_question": "Kod wygasł lub nie zostały żadne próby:",
+        "trial_code_expired_opts": "1) Wyślij nowy kod\n2) Użyj innego adresu e-mail\n3) Wstecz",
+        "trial_already_used": "  Ten adres e-mail ma już licencję lub okres próbny. Zaloguj się nim do portalu i skopiuj stamtąd swój klucz: {url}",
+        "trial_throttled": "  Zbyt wiele żądań. Spróbuj ponownie za około {minutes} min lub zdobądź klucz w portalu: {url}",
+        "trial_network_error": "  Serwer licencji jest nieosiągalny. Klucz możesz zdobyć w portalu: {url}",
+        "trial_tls_error": "  Nie udało się nawiązać bezpiecznego połączenia z serwerem licencji (weryfikacja certyfikatu). Na macOS uruchom 'Install Certificates.command' w folderze Pythona. Portal: {url}",
+        "trial_rejected": "  Serwer odrzucił żądanie: {msg}",
+        "trial_bad_key": "  Serwer przysłał klucz w nieoczekiwanym formacie, nie został zapisany. Zdobądź klucz w portalu: {url}",
+        "trial_ok": "  Klucz próbny gotowy ({package}, ważny do {date}): {masked}\n  Kopię wysłaliśmy też e-mailem. Portal: {url}",
+        "health_trial_used_hint": "Na tym komputerze był już okres próbny, więc nowego klucza próbnego nie można tu aktywować. Licencję kupisz w portalu (zaloguj się adresem e-mail użytym przy okresie próbnym): {url}. Następnie wpisz nowy klucz do .env (QUORUM_LICENSE_KEY) i uruchom instalator ponownie (Aktualizuj).",
         "health_waiting": "Czekam na uruchomienie QuorumAI (http://localhost:{port}/health, do 3 minut)",
         "health_failed": "QuorumAI nie odpowiedział w ciągu 3 minut. Ostatnie wiersze logu orchestratora:",
-        "health_license_hint": "Log wspomina o licencji: sprawdź klucz w .env (QUORUM_LICENSE_KEY), uruchom instalator ponownie i wybierz Aktualizuj. Pomoc: https://license.quorumai.eu",
+        "health_license_hint": "Log wspomina o licencji: sprawdź klucz w .env (QUORUM_LICENSE_KEY), uruchom instalator ponownie i wybierz Aktualizuj. Pomoc: {url}",
         "quick_voice_skipped": "Docker ma mało pamięci ({gb} GB), więc rozpoznawanie mowy i czytanie na głos (Whisper + Piper) zostają pominięte. Można je dodać później przez Zmień.",
         "install_kind_question": "Jak chcesz zainstalować?",
-        "install_kind_quick": "Szybka instalacja (zalecana): pyta tylko o klucz licencyjny, resztę ustawia domyślnie i uruchamia QuorumAI",
+        "install_kind_quick": "Szybka instalacja (zalecana): pyta tylko o klucz licencyjny (nie masz klucza? poproś o darmowy 30-dniowy okres próbny z kodem e-mail), resztę ustawia domyślnie i uruchamia QuorumAI",
         "install_kind_advanced": "Zaawansowana: wybór modułów, portów i kluczy po kolei",
         "port_shifted": "{name}: port {port} jest zajęty, używam {new}",
         "env_backup": "Poprzedni plik .env zapisano w: {path}",
@@ -973,7 +1219,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker nie działa. Uruchom Docker Desktop (macOS/Windows) lub usługę docker (Linux), a potem naciśnij Enter.",
         "docker_permission": "Brak uprawnień do Dockera. Wyloguj się i zaloguj ponownie (grupa docker) albo uruchom: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker nadal jest niedostępny:\n{err}",
-        "headless_no_license": "UWAGA: brak klucza licencyjnego (QUORUM_LICENSE_KEY) i brak terminala, by o niego zapytać. Bez niego orchestrator się nie uruchomi. Uruchom instalator w terminalu lub ustaw QUORUM_LICENSE_KEY. Darmowy 30-dniowy okres próbny: https://license.quorumai.eu",
+        "headless_no_license": "UWAGA: brak klucza licencyjnego (QUORUM_LICENSE_KEY) i brak terminala, by o niego zapytać. Bez niego orchestrator się nie uruchomi. Uruchom instalator w terminalu (może poprosić o darmowy 30-dniowy okres próbny z kodem e-mail) lub ustaw QUORUM_LICENSE_KEY. Klucz i okres próbny w portalu: {url}",
         "llm_hint": "Pierwszy krok w GUI: Ustawienia > Dostawcy, dodaj tam dostawcę LLM (klucz API lub lokalna Ollama).",
         "quick_summary": "Szybka instalacja do {dir}. Moduły: {mods}",
         "welcome": "Witaj w instalatorze QuorumAI!",
@@ -1066,12 +1312,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "uk": {
         "lang_name": "Українська",
         "license_format_invalid": "Це не схоже на ліцензійний ключ. Він починається з QL-, далі 32 літери/цифри групами (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Скопіюйте його з листа з ліцензією.",
+        "license_choice_question": "Ліцензійний ключ:",
+        "license_choice_opts": "1) У мене є ліцензійний ключ, введу його\n2) Немає ключа? Безкоштовний 30-денний пробний період із кодом електронною поштою",
+        "license_prompt": "  QUORUM_LICENSE_KEY (ліцензія і пробний період: {url})",
+        "license_keep": "[залишити наявний]",
+        "license_required": "  QUORUM_LICENSE_KEY обов'язковий, без нього оркестратор не запуститься.",
+        "trial_email_prompt": "  Ваша адреса електронної пошти (сюди надішлемо код; порожньо = назад)",
+        "trial_email_invalid": "  Це не схоже на адресу електронної пошти.",
+        "trial_terms_intro": "  Для пробного періоду потрібно прийняти Умови використання та Повідомлення про конфіденційність:\n    Умови використання: {terms}\n    Повідомлення про конфіденційність: {privacy}",
+        "trial_terms_question": "Ви їх приймаєте?",
+        "trial_terms_opts": "1) Приймаю\n2) Назад",
+        "trial_marketing_question": "Чи можемо ми іноді надсилати вам новини про продукт електронною поштою?",
+        "trial_marketing_opts": "1) Ні\n2) Так",
+        "trial_code_sent": "  Ми надіслали 6-значний код на {email}. Він дійсний {minutes} хв.",
+        "trial_code_prompt": "  Код із листа (порожньо = назад)",
+        "trial_code_format": "  Код складається з 6 цифр.",
+        "trial_code_invalid": "  Неправильний код, залишилося спроб: {left}.",
+        "trial_code_expired_question": "Термін дії коду минув або спроби закінчилися:",
+        "trial_code_expired_opts": "1) Надіслати новий код\n2) Вказати іншу адресу електронної пошти\n3) Назад",
+        "trial_already_used": "  Для цієї адреси електронної пошти вже є ліцензія або пробний період. Увійдіть із нею на портал і скопіюйте ключ звідти: {url}",
+        "trial_throttled": "  Забагато запитів. Спробуйте приблизно через {minutes} хв. або отримайте ключ на порталі: {url}",
+        "trial_network_error": "  Сервер ліцензій недоступний. Ключ можна отримати на порталі: {url}",
+        "trial_tls_error": "  Не вдалося встановити захищене з'єднання із сервером ліцензій (перевірка сертифіката). У macOS запустіть 'Install Certificates.command' у папці Python. Портал: {url}",
+        "trial_rejected": "  Сервер відхилив запит: {msg}",
+        "trial_bad_key": "  Сервер надіслав ключ у неочікуваному форматі, його не збережено. Отримайте ключ на порталі: {url}",
+        "trial_ok": "  Пробний ключ готовий ({package}, дійсний до {date}): {masked}\n  Копію також надіслано електронною поштою. Портал: {url}",
+        "health_trial_used_hint": "На цьому комп'ютері вже був пробний період, тому новий пробний ключ тут активувати не можна. Ліцензію можна купити на порталі (увійдіть з адресою електронної пошти, вказаною для пробного періоду): {url}. Потім впишіть новий ключ у .env (QUORUM_LICENSE_KEY) і знову запустіть інсталятор («Оновити»).",
         "health_waiting": "Очікування запуску QuorumAI (http://localhost:{port}/health, до 3 хвилин)",
         "health_failed": "QuorumAI не відповів за 3 хвилини. Останні рядки журналу оркестратора:",
-        "health_license_hint": "У журналі згадується ліцензія: перевірте ключ у .env (QUORUM_LICENSE_KEY), потім знову запустіть інсталятор і виберіть «Оновити». Допомога: https://license.quorumai.eu",
+        "health_license_hint": "У журналі згадується ліцензія: перевірте ключ у .env (QUORUM_LICENSE_KEY), потім знову запустіть інсталятор і виберіть «Оновити». Допомога: {url}",
         "quick_voice_skipped": "У Docker мало пам'яті ({gb} ГБ), тому розпізнавання мовлення й озвучування (Whisper + Piper) не встановлюються. Їх можна додати пізніше через «Змінити».",
         "install_kind_question": "Як встановити?",
-        "install_kind_quick": "Швидке встановлення (рекомендовано): запитує лише ліцензійний ключ, решта за замовчуванням, і запускає QuorumAI",
+        "install_kind_quick": "Швидке встановлення (рекомендовано): запитує лише ліцензійний ключ (немає ключа? запросіть безкоштовний 30-денний пробний період із кодом електронною поштою), решта за замовчуванням, і запускає QuorumAI",
         "install_kind_advanced": "Розширене: модулі, порти й ключі по одному",
         "port_shifted": "{name}: порт {port} зайнятий, використовується {new}",
         "env_backup": "Попередній .env збережено в: {path}",
@@ -1084,7 +1356,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker не запущено. Запустіть Docker Desktop (macOS/Windows) або службу docker (Linux) і натисніть Enter.",
         "docker_permission": "Немає прав на Docker. Вийдіть із системи й увійдіть знову (група docker) або виконайте: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker і далі недоступний:\n{err}",
-        "headless_no_license": "УВАГА: немає ліцензійного ключа (QUORUM_LICENSE_KEY) і немає термінала, щоб його запитати. Без нього оркестратор не запуститься. Запустіть інсталятор у терміналі або задайте QUORUM_LICENSE_KEY. Безкоштовний 30-денний пробний період: https://license.quorumai.eu",
+        "headless_no_license": "УВАГА: немає ліцензійного ключа (QUORUM_LICENSE_KEY) і немає термінала, щоб його запитати. Без нього оркестратор не запуститься. Запустіть інсталятор у терміналі (він може запросити безкоштовний 30-денний пробний період із кодом електронною поштою) або задайте QUORUM_LICENSE_KEY. Ключ і пробний період на порталі: {url}",
         "llm_hint": "Перший крок у GUI: Налаштування > Провайдери, додайте там LLM-провайдера (API-ключ або локальний Ollama).",
         "quick_summary": "Швидке встановлення в {dir}. Модулі: {mods}",
         "welcome": "Ласкаво просимо до інсталятора QuorumAI!",
@@ -1177,12 +1449,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "sv": {
         "lang_name": "Svenska",
         "license_format_invalid": "Det här ser inte ut som en licensnyckel. Den börjar med QL- följt av 32 bokstäver/siffror i grupper (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Kopiera den från licensmejlet.",
+        "license_choice_question": "Licensnyckel:",
+        "license_choice_opts": "1) Jag har en licensnyckel och anger den\n2) Ingen nyckel? Gratis 30-dagars provperiod med en e-postkod",
+        "license_prompt": "  QUORUM_LICENSE_KEY (licens och provperiod: {url})",
+        "license_keep": "[behåll befintlig]",
+        "license_required": "  QUORUM_LICENSE_KEY krävs, utan den startar inte orkestratorn.",
+        "trial_email_prompt": "  Din e-postadress (vi skickar koden hit; tomt = tillbaka)",
+        "trial_email_invalid": "  Det här ser inte ut som en e-postadress.",
+        "trial_terms_intro": "  Provperioden kräver att du godkänner Allmänna villkor och Integritetsmeddelandet:\n    Allmänna villkor: {terms}\n    Integritetsmeddelande: {privacy}",
+        "trial_terms_question": "Godkänner du dem?",
+        "trial_terms_opts": "1) Jag godkänner\n2) Tillbaka",
+        "trial_marketing_question": "Får vi skicka dig produktnyheter via e-post ibland?",
+        "trial_marketing_opts": "1) Nej\n2) Ja",
+        "trial_code_sent": "  Vi har skickat en 6-siffrig kod till {email}. Den gäller i {minutes} minuter.",
+        "trial_code_prompt": "  Koden från mejlet (tomt = tillbaka)",
+        "trial_code_format": "  Koden har 6 siffror.",
+        "trial_code_invalid": "  Fel kod, {left} försök kvar.",
+        "trial_code_expired_question": "Koden har gått ut eller så finns inga försök kvar:",
+        "trial_code_expired_opts": "1) Skicka en ny kod\n2) Använd en annan e-postadress\n3) Tillbaka",
+        "trial_already_used": "  Den här e-postadressen har redan en licens eller provperiod. Logga in på portalen med den och kopiera din nyckel därifrån: {url}",
+        "trial_throttled": "  För många förfrågningar. Försök igen om ungefär {minutes} minuter, eller hämta en nyckel på portalen: {url}",
+        "trial_network_error": "  Licensservern kan inte nås. Du kan få en nyckel på portalen: {url}",
+        "trial_tls_error": "  Den säkra anslutningen till licensservern misslyckades (certifikatkontroll). På macOS, kör 'Install Certificates.command' i Python-mappen. Portal: {url}",
+        "trial_rejected": "  Servern avvisade begäran: {msg}",
+        "trial_bad_key": "  Servern skickade en nyckel i oväntat format, den sparades inte. Hämta en nyckel på portalen: {url}",
+        "trial_ok": "  Provnyckeln är klar ({package}, giltig till {date}): {masked}\n  En kopia har också skickats via e-post. Portal: {url}",
+        "health_trial_used_hint": "Den här datorn har redan haft en provperiod, så den nya provnyckeln kan inte aktiveras här. Du kan köpa en licens på portalen (logga in med e-postadressen du använde för provperioden): {url}. Lägg sedan in den nya nyckeln i .env (QUORUM_LICENSE_KEY) och kör installationsprogrammet igen (Uppdatera).",
         "health_waiting": "Väntar på att QuorumAI startar (http://localhost:{port}/health, upp till 3 minuter)",
         "health_failed": "QuorumAI svarade inte inom 3 minuter. Sista raderna i orkestratorns logg:",
-        "health_license_hint": "Loggen nämner licensen: kontrollera nyckeln i .env (QUORUM_LICENSE_KEY), kör sedan installationsprogrammet igen och välj Uppdatera. Hjälp: https://license.quorumai.eu",
+        "health_license_hint": "Loggen nämner licensen: kontrollera nyckeln i .env (QUORUM_LICENSE_KEY), kör sedan installationsprogrammet igen och välj Uppdatera. Hjälp: {url}",
         "quick_voice_skipped": "Docker har lite minne ({gb} GB), så taligenkänning och uppläsning (Whisper + Piper) hoppas över. Kan läggas till senare via Ändra.",
         "install_kind_question": "Hur vill du installera?",
-        "install_kind_quick": "Snabbinstallation (rekommenderas): frågar bara efter licensnyckeln, standardvärden för resten och startar QuorumAI",
+        "install_kind_quick": "Snabbinstallation (rekommenderas): frågar bara efter licensnyckeln (ingen nyckel? begär en gratis 30-dagars provperiod med en e-postkod), standardvärden för resten och startar QuorumAI",
         "install_kind_advanced": "Avancerad: välj moduler, portar och nycklar en i taget",
         "port_shifted": "{name}: port {port} är upptagen, använder {new}",
         "env_backup": "Tidigare .env sparad i: {path}",
@@ -1195,7 +1493,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker körs inte. Starta Docker Desktop (macOS/Windows) eller docker-tjänsten (Linux) och tryck sedan Enter.",
         "docker_permission": "Du saknar behörighet till Docker. Logga ut och in igen (gruppen docker) eller kör: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker kan fortfarande inte nås:\n{err}",
-        "headless_no_license": "VARNING: ingen licensnyckel (QUORUM_LICENSE_KEY) och ingen terminal att fråga i. Utan den startar inte orkestratorn. Kör installationsprogrammet i en terminal eller ange QUORUM_LICENSE_KEY. Gratis 30-dagars provperiod: https://license.quorumai.eu",
+        "headless_no_license": "VARNING: ingen licensnyckel (QUORUM_LICENSE_KEY) och ingen terminal att fråga i. Utan den startar inte orkestratorn. Kör installationsprogrammet i en terminal (det kan begära en gratis 30-dagars provperiod med en e-postkod) eller ange QUORUM_LICENSE_KEY. Nyckel och provperiod på portalen: {url}",
         "llm_hint": "Första steget i GUI:t: Inställningar > Leverantörer, lägg till en LLM-leverantör där (API-nyckel eller lokal Ollama).",
         "quick_summary": "Snabbinstallation i {dir}. Moduler: {mods}",
         "welcome": "Välkommen till QuorumAI-installationsprogrammet!",
@@ -1288,12 +1586,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "it": {
         "lang_name": "Italiano",
         "license_format_invalid": "Questa non sembra una chiave di licenza. Inizia con QL- seguito da 32 lettere/cifre a gruppi (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Copiala dall'e-mail della licenza.",
+        "license_choice_question": "Chiave di licenza:",
+        "license_choice_opts": "1) Ho una chiave di licenza, la inserisco\n2) Non hai una chiave? Prova gratuita di 30 giorni con un codice via e-mail",
+        "license_prompt": "  QUORUM_LICENSE_KEY (licenza e prova: {url})",
+        "license_keep": "[mantieni quella esistente]",
+        "license_required": "  QUORUM_LICENSE_KEY è obbligatoria, senza di essa l'orchestratore non parte.",
+        "trial_email_prompt": "  Il tuo indirizzo e-mail (ti inviamo qui il codice; vuoto = indietro)",
+        "trial_email_invalid": "  Questo non sembra un indirizzo e-mail.",
+        "trial_terms_intro": "  Per la prova devi accettare i Termini e condizioni e l'Informativa sulla privacy:\n    Termini e condizioni: {terms}\n    Informativa sulla privacy: {privacy}",
+        "trial_terms_question": "Li accetti?",
+        "trial_terms_opts": "1) Accetto\n2) Indietro",
+        "trial_marketing_question": "Possiamo inviarti ogni tanto novità sul prodotto via e-mail?",
+        "trial_marketing_opts": "1) No\n2) Sì",
+        "trial_code_sent": "  Abbiamo inviato un codice di 6 cifre a {email}. È valido per {minutes} minuti.",
+        "trial_code_prompt": "  Codice dall'e-mail (vuoto = indietro)",
+        "trial_code_format": "  Il codice è di 6 cifre.",
+        "trial_code_invalid": "  Codice errato, restano {left} tentativi.",
+        "trial_code_expired_question": "Il codice è scaduto o non ci sono più tentativi:",
+        "trial_code_expired_opts": "1) Invia un nuovo codice\n2) Usa un altro indirizzo e-mail\n3) Indietro",
+        "trial_already_used": "  Questo indirizzo e-mail ha già una licenza o una prova. Accedi al portale con questo indirizzo e copia da lì la tua chiave: {url}",
+        "trial_throttled": "  Troppe richieste. Riprova tra circa {minutes} minuti, oppure ottieni una chiave sul portale: {url}",
+        "trial_network_error": "  Il server delle licenze non è raggiungibile. Puoi ottenere una chiave sul portale: {url}",
+        "trial_tls_error": "  La connessione sicura al server delle licenze non è riuscita (verifica del certificato). Su macOS esegui 'Install Certificates.command' nella cartella di Python. Portale: {url}",
+        "trial_rejected": "  Il server ha rifiutato la richiesta: {msg}",
+        "trial_bad_key": "  Il server ha inviato una chiave in un formato inatteso, non è stata salvata. Ottieni una chiave sul portale: {url}",
+        "trial_ok": "  Chiave di prova pronta ({package}, valida fino al {date}): {masked}\n  Una copia è stata inviata anche via e-mail. Portale: {url}",
+        "health_trial_used_hint": "Su questa macchina c'è già stata una prova, quindi la nuova chiave di prova non può essere attivata qui. Puoi acquistare una licenza sul portale (accedi con l'indirizzo e-mail usato per la prova): {url}. Poi inserisci la nuova chiave in .env (QUORUM_LICENSE_KEY) e riesegui l'installer (Aggiorna).",
         "health_waiting": "In attesa dell'avvio di QuorumAI (http://localhost:{port}/health, fino a 3 minuti)",
         "health_failed": "QuorumAI non ha risposto entro 3 minuti. Ultime righe del log dell'orchestratore:",
-        "health_license_hint": "Il log cita la licenza: controlla la chiave in .env (QUORUM_LICENSE_KEY), poi riesegui l'installer e scegli Aggiorna. Aiuto: https://license.quorumai.eu",
+        "health_license_hint": "Il log cita la licenza: controlla la chiave in .env (QUORUM_LICENSE_KEY), poi riesegui l'installer e scegli Aggiorna. Aiuto: {url}",
         "quick_voice_skipped": "Docker ha poca memoria ({gb} GB), quindi riconoscimento vocale e lettura ad alta voce (Whisper + Piper) vengono esclusi. Puoi aggiungerli più tardi con Modifica.",
         "install_kind_question": "Come vuoi installare?",
-        "install_kind_quick": "Installazione rapida (consigliata): chiede solo la chiave di licenza, usa i valori predefiniti e avvia QuorumAI",
+        "install_kind_quick": "Installazione rapida (consigliata): chiede solo la chiave di licenza (non hai una chiave? richiedi una prova gratuita di 30 giorni con un codice via e-mail), usa i valori predefiniti e avvia QuorumAI",
         "install_kind_advanced": "Avanzata: scegli moduli, porte e chiavi uno per uno",
         "port_shifted": "{name}: la porta {port} è occupata, uso {new}",
         "env_backup": "File .env precedente salvato in: {path}",
@@ -1306,7 +1630,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker non è in esecuzione. Avvia Docker Desktop (macOS/Windows) o il servizio docker (Linux), poi premi Invio.",
         "docker_permission": "Nessun permesso per Docker. Esci e rientra (gruppo docker) oppure esegui: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker non è ancora raggiungibile:\n{err}",
-        "headless_no_license": "ATTENZIONE: nessuna chiave di licenza (QUORUM_LICENSE_KEY) e nessun terminale per chiederla. Senza di essa l'orchestratore non parte. Esegui l'installer in un terminale o imposta QUORUM_LICENSE_KEY. Prova gratuita di 30 giorni: https://license.quorumai.eu",
+        "headless_no_license": "ATTENZIONE: nessuna chiave di licenza (QUORUM_LICENSE_KEY) e nessun terminale per chiederla. Senza di essa l'orchestratore non parte. Esegui l'installer in un terminale (può richiedere una prova gratuita di 30 giorni con un codice via e-mail) o imposta QUORUM_LICENSE_KEY. Chiave e prova sul portale: {url}",
         "llm_hint": "Primo passo nella GUI: Impostazioni > Provider, aggiungi lì un provider LLM (chiave API o Ollama locale).",
         "quick_summary": "Installazione rapida in {dir}. Moduli: {mods}",
         "welcome": "Benvenuto nel programma di installazione di QuorumAI!",
@@ -1399,12 +1723,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "ro": {
         "lang_name": "Română",
         "license_format_invalid": "Aceasta nu pare o cheie de licență. Începe cu QL- urmat de 32 de litere/cifre în grupuri (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Copiaz-o din e-mailul cu licența.",
+        "license_choice_question": "Cheie de licență:",
+        "license_choice_opts": "1) Am o cheie de licență, o introduc\n2) Nu ai cheie? Probă gratuită de 30 de zile cu un cod prin e-mail",
+        "license_prompt": "  QUORUM_LICENSE_KEY (licență și probă: {url})",
+        "license_keep": "[păstrează cea existentă]",
+        "license_required": "  QUORUM_LICENSE_KEY este obligatorie, fără ea orchestratorul nu pornește.",
+        "trial_email_prompt": "  Adresa ta de e-mail (trimitem codul aici; gol = înapoi)",
+        "trial_email_invalid": "  Aceasta nu pare o adresă de e-mail.",
+        "trial_terms_intro": "  Pentru probă trebuie să accepți Termenii și condițiile și Politica de confidențialitate:\n    Termeni și condiții: {terms}\n    Politica de confidențialitate: {privacy}",
+        "trial_terms_question": "Le accepți?",
+        "trial_terms_opts": "1) Accept\n2) Înapoi",
+        "trial_marketing_question": "Îți putem trimite din când în când noutăți despre produs prin e-mail?",
+        "trial_marketing_opts": "1) Nu\n2) Da",
+        "trial_code_sent": "  Am trimis un cod de 6 cifre la {email}. Este valabil {minutes} minute.",
+        "trial_code_prompt": "  Codul din e-mail (gol = înapoi)",
+        "trial_code_format": "  Codul are 6 cifre.",
+        "trial_code_invalid": "  Cod greșit, mai ai {left} încercări.",
+        "trial_code_expired_question": "Codul a expirat sau nu mai ai încercări:",
+        "trial_code_expired_opts": "1) Trimite un cod nou\n2) Folosește altă adresă de e-mail\n3) Înapoi",
+        "trial_already_used": "  Această adresă de e-mail are deja o licență sau o probă. Autentifică-te cu ea pe portal și copiază-ți cheia de acolo: {url}",
+        "trial_throttled": "  Prea multe cereri. Încearcă din nou în aproximativ {minutes} minute sau obține o cheie de pe portal: {url}",
+        "trial_network_error": "  Serverul de licențe nu poate fi contactat. Poți obține o cheie de pe portal: {url}",
+        "trial_tls_error": "  Conexiunea securizată cu serverul de licențe a eșuat (verificarea certificatului). Pe macOS rulează 'Install Certificates.command' din folderul Python. Portal: {url}",
+        "trial_rejected": "  Serverul a respins cererea: {msg}",
+        "trial_bad_key": "  Serverul a trimis o cheie într-un format neașteptat, nu a fost salvată. Obține o cheie de pe portal: {url}",
+        "trial_ok": "  Cheia de probă este gata ({package}, valabilă până la {date}): {masked}\n  O copie a fost trimisă și prin e-mail. Portal: {url}",
+        "health_trial_used_hint": "Pe acest calculator a existat deja o probă, așa că noua cheie de probă nu poate fi activată aici. Poți cumpăra o licență de pe portal (autentifică-te cu adresa de e-mail folosită pentru probă): {url}. Apoi pune noua cheie în .env (QUORUM_LICENSE_KEY) și rulează din nou instalatorul (Actualizare).",
         "health_waiting": "Se așteaptă pornirea QuorumAI (http://localhost:{port}/health, până la 3 minute)",
         "health_failed": "QuorumAI nu a răspuns în 3 minute. Ultimele rânduri din jurnalul orchestratorului:",
-        "health_license_hint": "Jurnalul menționează licența: verifică cheia din .env (QUORUM_LICENSE_KEY), apoi rulează din nou instalatorul și alege Actualizare. Ajutor: https://license.quorumai.eu",
+        "health_license_hint": "Jurnalul menționează licența: verifică cheia din .env (QUORUM_LICENSE_KEY), apoi rulează din nou instalatorul și alege Actualizare. Ajutor: {url}",
         "quick_voice_skipped": "Docker are puțină memorie ({gb} GB), așa că recunoașterea vocală și citirea cu voce tare (Whisper + Piper) sunt omise. Le poți adăuga mai târziu cu Modificare.",
         "install_kind_question": "Cum dorești să instalezi?",
-        "install_kind_quick": "Instalare rapidă (recomandată): cere doar cheia de licență, folosește valorile implicite și pornește QuorumAI",
+        "install_kind_quick": "Instalare rapidă (recomandată): cere doar cheia de licență (nu ai cheie? cere o probă gratuită de 30 de zile cu un cod prin e-mail), folosește valorile implicite și pornește QuorumAI",
         "install_kind_advanced": "Avansată: alege module, porturi și chei pe rând",
         "port_shifted": "{name}: portul {port} este ocupat, se folosește {new}",
         "env_backup": "Fișierul .env anterior a fost salvat în: {path}",
@@ -1417,7 +1767,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker nu rulează. Pornește Docker Desktop (macOS/Windows) sau serviciul docker (Linux), apoi apasă Enter.",
         "docker_permission": "Nu ai permisiune pentru Docker. Deconectează-te și reconectează-te (grupul docker) sau rulează: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker tot nu este accesibil:\n{err}",
-        "headless_no_license": "ATENȚIE: nu există cheie de licență (QUORUM_LICENSE_KEY) și nici terminal pentru a o cere. Fără ea orchestratorul nu pornește. Rulează instalatorul într-un terminal sau setează QUORUM_LICENSE_KEY. Probă gratuită de 30 de zile: https://license.quorumai.eu",
+        "headless_no_license": "ATENȚIE: nu există cheie de licență (QUORUM_LICENSE_KEY) și nici terminal pentru a o cere. Fără ea orchestratorul nu pornește. Rulează instalatorul într-un terminal (poate cere o probă gratuită de 30 de zile cu un cod prin e-mail) sau setează QUORUM_LICENSE_KEY. Cheie și probă pe portal: {url}",
         "llm_hint": "Primul pas în GUI: Setări > Furnizori, adaugă acolo un furnizor LLM (cheie API sau Ollama local).",
         "quick_summary": "Instalare rapidă în {dir}. Module: {mods}",
         "welcome": "Bun venit la programul de instalare QuorumAI!",
@@ -1510,12 +1860,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "cs": {
         "lang_name": "Čeština",
         "license_format_invalid": "Tohle nevypadá jako licenční klíč. Začíná QL- a pokračuje 32 písmeny/číslicemi ve skupinách (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Zkopírujte ho z licenčního e-mailu.",
+        "license_choice_question": "Licenční klíč:",
+        "license_choice_opts": "1) Mám licenční klíč, zadám ho\n2) Nemáte klíč? Bezplatná 30denní zkušební verze s kódem z e-mailu",
+        "license_prompt": "  QUORUM_LICENSE_KEY (licence a zkušební verze: {url})",
+        "license_keep": "[ponechat stávající]",
+        "license_required": "  QUORUM_LICENSE_KEY je povinný, bez něj se orchestrátor nespustí.",
+        "trial_email_prompt": "  Vaše e-mailová adresa (pošleme na ni kód; prázdné = zpět)",
+        "trial_email_invalid": "  Tohle nevypadá jako e-mailová adresa.",
+        "trial_terms_intro": "  Zkušební verze vyžaduje souhlas s Obchodními podmínkami a Zásadami ochrany osobních údajů:\n    Obchodní podmínky: {terms}\n    Zásady ochrany osobních údajů: {privacy}",
+        "trial_terms_question": "Souhlasíte s nimi?",
+        "trial_terms_opts": "1) Souhlasím\n2) Zpět",
+        "trial_marketing_question": "Můžeme vám občas posílat novinky o produktu e-mailem?",
+        "trial_marketing_opts": "1) Ne\n2) Ano",
+        "trial_code_sent": "  Poslali jsme 6místný kód na {email}. Platí {minutes} minut.",
+        "trial_code_prompt": "  Kód z e-mailu (prázdné = zpět)",
+        "trial_code_format": "  Kód má 6 číslic.",
+        "trial_code_invalid": "  Špatný kód, zbývá pokusů: {left}.",
+        "trial_code_expired_question": "Platnost kódu vypršela nebo nezbývají žádné pokusy:",
+        "trial_code_expired_opts": "1) Poslat nový kód\n2) Použít jinou e-mailovou adresu\n3) Zpět",
+        "trial_already_used": "  K této e-mailové adrese už existuje licence nebo zkušební verze. Přihlaste se s ní na portál a zkopírujte si klíč odtud: {url}",
+        "trial_throttled": "  Příliš mnoho požadavků. Zkuste to znovu asi za {minutes} minut, nebo si klíč získejte na portálu: {url}",
+        "trial_network_error": "  Licenční server není dostupný. Klíč můžete získat na portálu: {url}",
+        "trial_tls_error": "  Zabezpečené spojení s licenčním serverem selhalo (kontrola certifikátu). Na macOS spusťte 'Install Certificates.command' ve složce Pythonu. Portál: {url}",
+        "trial_rejected": "  Server požadavek odmítl: {msg}",
+        "trial_bad_key": "  Server poslal klíč v neočekávaném formátu, nebyl uložen. Získejte klíč na portálu: {url}",
+        "trial_ok": "  Zkušební klíč je připraven ({package}, platí do {date}): {masked}\n  Kopii jsme poslali i e-mailem. Portál: {url}",
+        "health_trial_used_hint": "Na tomto počítači už zkušební verze běžela, proto zde nový zkušební klíč nelze aktivovat. Licenci si můžete koupit na portálu (přihlaste se e-mailovou adresou použitou pro zkušební verzi): {url}. Pak vložte nový klíč do .env (QUORUM_LICENSE_KEY) a znovu spusťte instalátor (Aktualizovat).",
         "health_waiting": "Čekám na spuštění QuorumAI (http://localhost:{port}/health, nejvýše 3 minuty)",
         "health_failed": "QuorumAI do 3 minut neodpověděl. Poslední řádky logu orchestrátoru:",
-        "health_license_hint": "Log zmiňuje licenci: zkontrolujte klíč v .env (QUORUM_LICENSE_KEY), pak znovu spusťte instalátor a zvolte Aktualizovat. Pomoc: https://license.quorumai.eu",
+        "health_license_hint": "Log zmiňuje licenci: zkontrolujte klíč v .env (QUORUM_LICENSE_KEY), pak znovu spusťte instalátor a zvolte Aktualizovat. Pomoc: {url}",
         "quick_voice_skipped": "Docker má málo paměti ({gb} GB), proto se rozpoznávání řeči a předčítání (Whisper + Piper) vynechá. Později lze přidat přes Upravit.",
         "install_kind_question": "Jak chcete instalovat?",
-        "install_kind_quick": "Rychlá instalace (doporučeno): ptá se jen na licenční klíč, zbytek nastaví výchozí a spustí QuorumAI",
+        "install_kind_quick": "Rychlá instalace (doporučeno): ptá se jen na licenční klíč (nemáte klíč? vyžádejte si bezplatnou 30denní zkušební verzi s kódem z e-mailu), zbytek nastaví výchozí a spustí QuorumAI",
         "install_kind_advanced": "Pokročilá: moduly, porty a klíče jeden po druhém",
         "port_shifted": "{name}: port {port} je obsazený, použije se {new}",
         "env_backup": "Předchozí .env uložen do: {path}",
@@ -1528,7 +1904,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker neběží. Spusťte Docker Desktop (macOS/Windows) nebo službu docker (Linux) a stiskněte Enter.",
         "docker_permission": "Nemáte oprávnění k Dockeru. Odhlaste se a znovu přihlaste (skupina docker), nebo spusťte: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker je stále nedostupný:\n{err}",
-        "headless_no_license": "UPOZORNĚNÍ: chybí licenční klíč (QUORUM_LICENSE_KEY) a není terminál, kde se na něj zeptat. Bez něj se orchestrátor nespustí. Spusťte instalátor v terminálu nebo nastavte QUORUM_LICENSE_KEY. Bezplatná 30denní zkušební verze: https://license.quorumai.eu",
+        "headless_no_license": "UPOZORNĚNÍ: chybí licenční klíč (QUORUM_LICENSE_KEY) a není terminál, kde se na něj zeptat. Bez něj se orchestrátor nespustí. Spusťte instalátor v terminálu (umí vyžádat bezplatnou 30denní zkušební verzi s kódem z e-mailu) nebo nastavte QUORUM_LICENSE_KEY. Klíč a zkušební verze na portálu: {url}",
         "llm_hint": "První krok v GUI: Nastavení > Poskytovatelé, přidejte tam poskytovatele LLM (API klíč nebo lokální Ollama).",
         "quick_summary": "Rychlá instalace do {dir}. Moduly: {mods}",
         "welcome": "Vítejte v instalátoru QuorumAI!",
@@ -1621,12 +1997,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "sk": {
         "lang_name": "Slovenčina",
         "license_format_invalid": "Toto nevyzerá ako licenčný kľúč. Začína QL- a pokračuje 32 písmenami/číslicami v skupinách (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Skopírujte ho z licenčného e-mailu.",
+        "license_choice_question": "Licenčný kľúč:",
+        "license_choice_opts": "1) Mám licenčný kľúč, zadám ho\n2) Nemáte kľúč? Bezplatná 30-dňová skúšobná verzia s kódom z e-mailu",
+        "license_prompt": "  QUORUM_LICENSE_KEY (licencia a skúšobná verzia: {url})",
+        "license_keep": "[ponechať existujúci]",
+        "license_required": "  QUORUM_LICENSE_KEY je povinný, bez neho sa orchestrátor nespustí.",
+        "trial_email_prompt": "  Vaša e-mailová adresa (pošleme na ňu kód; prázdne = späť)",
+        "trial_email_invalid": "  Toto nevyzerá ako e-mailová adresa.",
+        "trial_terms_intro": "  Skúšobná verzia vyžaduje súhlas s Obchodnými podmienkami a Zásadami ochrany osobných údajov:\n    Obchodné podmienky: {terms}\n    Zásady ochrany osobných údajov: {privacy}",
+        "trial_terms_question": "Súhlasíte s nimi?",
+        "trial_terms_opts": "1) Súhlasím\n2) Späť",
+        "trial_marketing_question": "Môžeme vám občas posielať novinky o produkte e-mailom?",
+        "trial_marketing_opts": "1) Nie\n2) Áno",
+        "trial_code_sent": "  Poslali sme 6-miestny kód na {email}. Platí {minutes} minút.",
+        "trial_code_prompt": "  Kód z e-mailu (prázdne = späť)",
+        "trial_code_format": "  Kód má 6 číslic.",
+        "trial_code_invalid": "  Nesprávny kód, zostáva pokusov: {left}.",
+        "trial_code_expired_question": "Platnosť kódu vypršala alebo už nezostali žiadne pokusy:",
+        "trial_code_expired_opts": "1) Poslať nový kód\n2) Použiť inú e-mailovú adresu\n3) Späť",
+        "trial_already_used": "  K tejto e-mailovej adrese už existuje licencia alebo skúšobná verzia. Prihláste sa s ňou na portál a skopírujte si kľúč odtiaľ: {url}",
+        "trial_throttled": "  Príliš veľa požiadaviek. Skúste to znova približne o {minutes} minút alebo si kľúč získajte na portáli: {url}",
+        "trial_network_error": "  Licenčný server nie je dostupný. Kľúč môžete získať na portáli: {url}",
+        "trial_tls_error": "  Zabezpečené spojenie s licenčným serverom zlyhalo (kontrola certifikátu). Na macOS spustite 'Install Certificates.command' v priečinku Pythonu. Portál: {url}",
+        "trial_rejected": "  Server požiadavku odmietol: {msg}",
+        "trial_bad_key": "  Server poslal kľúč v neočakávanom formáte, nebol uložený. Získajte kľúč na portáli: {url}",
+        "trial_ok": "  Skúšobný kľúč je pripravený ({package}, platí do {date}): {masked}\n  Kópiu sme poslali aj e-mailom. Portál: {url}",
+        "health_trial_used_hint": "Na tomto počítači už skúšobná verzia bežala, preto tu nový skúšobný kľúč nemožno aktivovať. Licenciu si môžete kúpiť na portáli (prihláste sa e-mailovou adresou použitou pre skúšobnú verziu): {url}. Potom vložte nový kľúč do .env (QUORUM_LICENSE_KEY) a znova spustite inštalátor (Aktualizovať).",
         "health_waiting": "Čakám na spustenie QuorumAI (http://localhost:{port}/health, najviac 3 minúty)",
         "health_failed": "QuorumAI do 3 minút neodpovedal. Posledné riadky logu orchestrátora:",
-        "health_license_hint": "Log spomína licenciu: skontrolujte kľúč v .env (QUORUM_LICENSE_KEY), potom znova spustite inštalátor a zvoľte Aktualizovať. Pomoc: https://license.quorumai.eu",
+        "health_license_hint": "Log spomína licenciu: skontrolujte kľúč v .env (QUORUM_LICENSE_KEY), potom znova spustite inštalátor a zvoľte Aktualizovať. Pomoc: {url}",
         "quick_voice_skipped": "Docker má málo pamäte ({gb} GB), preto sa rozpoznávanie reči a predčítavanie (Whisper + Piper) vynechá. Neskôr sa dá pridať cez Upraviť.",
         "install_kind_question": "Ako chcete inštalovať?",
-        "install_kind_quick": "Rýchla inštalácia (odporúčané): pýta sa len na licenčný kľúč, zvyšok nastaví predvolene a spustí QuorumAI",
+        "install_kind_quick": "Rýchla inštalácia (odporúčané): pýta sa len na licenčný kľúč (nemáte kľúč? vyžiadajte si bezplatnú 30-dňovú skúšobnú verziu s kódom z e-mailu), zvyšok nastaví predvolene a spustí QuorumAI",
         "install_kind_advanced": "Pokročilá: moduly, porty a kľúče jeden po druhom",
         "port_shifted": "{name}: port {port} je obsadený, použije sa {new}",
         "env_backup": "Predchádzajúci .env uložený do: {path}",
@@ -1639,7 +2041,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker nebeží. Spustite Docker Desktop (macOS/Windows) alebo službu docker (Linux) a stlačte Enter.",
         "docker_permission": "Nemáte oprávnenie k Dockeru. Odhláste sa a znova prihláste (skupina docker), alebo spustite: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker je stále nedostupný:\n{err}",
-        "headless_no_license": "UPOZORNENIE: chýba licenčný kľúč (QUORUM_LICENSE_KEY) a nie je terminál na jeho zadanie. Bez neho sa orchestrátor nespustí. Spustite inštalátor v termináli alebo nastavte QUORUM_LICENSE_KEY. Bezplatná 30-dňová skúšobná verzia: https://license.quorumai.eu",
+        "headless_no_license": "UPOZORNENIE: chýba licenčný kľúč (QUORUM_LICENSE_KEY) a nie je terminál na jeho zadanie. Bez neho sa orchestrátor nespustí. Spustite inštalátor v termináli (vie vyžiadať bezplatnú 30-dňovú skúšobnú verziu s kódom z e-mailu) alebo nastavte QUORUM_LICENSE_KEY. Kľúč a skúšobná verzia na portáli: {url}",
         "llm_hint": "Prvý krok v GUI: Nastavenia > Poskytovatelia, pridajte tam poskytovateľa LLM (API kľúč alebo lokálna Ollama).",
         "quick_summary": "Rýchla inštalácia do {dir}. Moduly: {mods}",
         "welcome": "Vitajte v inštalátore QuorumAI!",
@@ -1732,12 +2134,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "bg": {
         "lang_name": "Български",
         "license_format_invalid": "Това не прилича на лицензионен ключ. Започва с QL-, следвано от 32 букви/цифри на групи (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Копирайте го от имейла с лиценза.",
+        "license_choice_question": "Лицензионен ключ:",
+        "license_choice_opts": "1) Имам лицензионен ключ, ще го въведа\n2) Нямате ключ? Безплатен 30-дневен пробен период с код по имейл",
+        "license_prompt": "  QUORUM_LICENSE_KEY (лиценз и пробен период: {url})",
+        "license_keep": "[запази текущия]",
+        "license_required": "  QUORUM_LICENSE_KEY е задължителен, без него оркестраторът няма да стартира.",
+        "trial_email_prompt": "  Вашият имейл адрес (тук ще изпратим кода; празно = назад)",
+        "trial_email_invalid": "  Това не прилича на имейл адрес.",
+        "trial_terms_intro": "  За пробния период трябва да приемете Общите условия и Политиката за поверителност:\n    Общи условия: {terms}\n    Политика за поверителност: {privacy}",
+        "trial_terms_question": "Приемате ли ги?",
+        "trial_terms_opts": "1) Приемам\n2) Назад",
+        "trial_marketing_question": "Може ли от време на време да ви изпращаме новини за продукта по имейл?",
+        "trial_marketing_opts": "1) Не\n2) Да",
+        "trial_code_sent": "  Изпратихме 6-цифрен код на {email}. Валиден е {minutes} минути.",
+        "trial_code_prompt": "  Кодът от имейла (празно = назад)",
+        "trial_code_format": "  Кодът е от 6 цифри.",
+        "trial_code_invalid": "  Грешен код, остават {left} опита.",
+        "trial_code_expired_question": "Кодът е изтекъл или не остават опити:",
+        "trial_code_expired_opts": "1) Изпрати нов код\n2) Използвай друг имейл адрес\n3) Назад",
+        "trial_already_used": "  Този имейл адрес вече има лиценз или пробен период. Влезте с него в портала и копирайте ключа си оттам: {url}",
+        "trial_throttled": "  Твърде много заявки. Опитайте отново след около {minutes} минути или вземете ключ от портала: {url}",
+        "trial_network_error": "  Лицензионният сървър е недостъпен. Можете да вземете ключ от портала: {url}",
+        "trial_tls_error": "  Защитената връзка с лицензионния сървър не успя (проверка на сертификата). В macOS стартирайте 'Install Certificates.command' в папката на Python. Портал: {url}",
+        "trial_rejected": "  Сървърът отхвърли заявката: {msg}",
+        "trial_bad_key": "  Сървърът изпрати ключ в неочакван формат, той не е запазен. Вземете ключ от портала: {url}",
+        "trial_ok": "  Пробният ключ е готов ({package}, валиден до {date}): {masked}\n  Копие беше изпратено и по имейл. Портал: {url}",
+        "health_trial_used_hint": "На този компютър вече е имало пробен период, затова новият пробен ключ не може да бъде активиран тук. Можете да купите лиценз от портала (влезте с имейл адреса, използван за пробния период): {url}. След това въведете новия ключ в .env (QUORUM_LICENSE_KEY) и стартирайте инсталатора отново (Обновяване).",
         "health_waiting": "Изчакване QuorumAI да стартира (http://localhost:{port}/health, до 3 минути)",
         "health_failed": "QuorumAI не отговори до 3 минути. Последните редове от журнала на оркестратора:",
-        "health_license_hint": "Журналът споменава лиценза: проверете ключа в .env (QUORUM_LICENSE_KEY), после стартирайте инсталатора отново и изберете Обновяване. Помощ: https://license.quorumai.eu",
+        "health_license_hint": "Журналът споменава лиценза: проверете ключа в .env (QUORUM_LICENSE_KEY), после стартирайте инсталатора отново и изберете Обновяване. Помощ: {url}",
         "quick_voice_skipped": "Docker разполага с малко памет ({gb} GB), затова разпознаването на реч и четенето на глас (Whisper + Piper) се пропускат. Могат да се добавят по-късно чрез Промяна.",
         "install_kind_question": "Как искате да инсталирате?",
-        "install_kind_quick": "Бърза инсталация (препоръчително): пита само за лицензионния ключ, останалото по подразбиране, и стартира QuorumAI",
+        "install_kind_quick": "Бърза инсталация (препоръчително): пита само за лицензионния ключ (нямате ключ? заявете безплатен 30-дневен пробен период с код по имейл), останалото по подразбиране, и стартира QuorumAI",
         "install_kind_advanced": "Разширена: модули, портове и ключове един по един",
         "port_shifted": "{name}: порт {port} е зает, използва се {new}",
         "env_backup": "Предишният .env е запазен в: {path}",
@@ -1750,7 +2178,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker не работи. Стартирайте Docker Desktop (macOS/Windows) или услугата docker (Linux) и натиснете Enter.",
         "docker_permission": "Нямате права за Docker. Излезте и влезте отново (група docker) или изпълнете: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker все още е недостъпен:\n{err}",
-        "headless_no_license": "ВНИМАНИЕ: няма лицензионен ключ (QUORUM_LICENSE_KEY) и няма терминал, за да бъде поискан. Без него оркестраторът няма да стартира. Пуснете инсталатора в терминал или задайте QUORUM_LICENSE_KEY. Безплатен 30-дневен пробен период: https://license.quorumai.eu",
+        "headless_no_license": "ВНИМАНИЕ: няма лицензионен ключ (QUORUM_LICENSE_KEY) и няма терминал, за да бъде поискан. Без него оркестраторът няма да стартира. Пуснете инсталатора в терминал (той може да заяви безплатен 30-дневен пробен период с код по имейл) или задайте QUORUM_LICENSE_KEY. Ключ и пробен период на портала: {url}",
         "llm_hint": "Първа стъпка в GUI: Настройки > Доставчици, добавете там LLM доставчик (API ключ или локален Ollama).",
         "quick_summary": "Бърза инсталация в {dir}. Модули: {mods}",
         "welcome": "Добре дошли в инсталатора на QuorumAI!",
@@ -1843,12 +2271,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "hr": {
         "lang_name": "Hrvatski",
         "license_format_invalid": "Ovo ne izgleda kao licencni ključ. Počinje s QL-, a slijede 32 slova/znamenke u skupinama (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Kopirajte ga iz licencne e-pošte.",
+        "license_choice_question": "Licencni ključ:",
+        "license_choice_opts": "1) Imam licencni ključ, unijet ću ga\n2) Nemate ključ? Besplatna 30-dnevna proba s kodom e-poštom",
+        "license_prompt": "  QUORUM_LICENSE_KEY (licenca i proba: {url})",
+        "license_keep": "[zadrži postojeći]",
+        "license_required": "  QUORUM_LICENSE_KEY je obavezan, bez njega se orkestrator neće pokrenuti.",
+        "trial_email_prompt": "  Vaša adresa e-pošte (ovamo šaljemo kod; prazno = natrag)",
+        "trial_email_invalid": "  Ovo ne izgleda kao adresa e-pošte.",
+        "trial_terms_intro": "  Za probu morate prihvatiti Uvjete korištenja i Obavijest o privatnosti:\n    Uvjeti korištenja: {terms}\n    Obavijest o privatnosti: {privacy}",
+        "trial_terms_question": "Prihvaćate li ih?",
+        "trial_terms_opts": "1) Prihvaćam\n2) Natrag",
+        "trial_marketing_question": "Smijemo li vam povremeno slati novosti o proizvodu e-poštom?",
+        "trial_marketing_opts": "1) Ne\n2) Da",
+        "trial_code_sent": "  Poslali smo 6-znamenkasti kod na {email}. Vrijedi {minutes} minuta.",
+        "trial_code_prompt": "  Kod iz e-pošte (prazno = natrag)",
+        "trial_code_format": "  Kod ima 6 znamenki.",
+        "trial_code_invalid": "  Pogrešan kod, preostalo pokušaja: {left}.",
+        "trial_code_expired_question": "Kod je istekao ili više nema pokušaja:",
+        "trial_code_expired_opts": "1) Pošalji novi kod\n2) Koristi drugu adresu e-pošte\n3) Natrag",
+        "trial_already_used": "  Ova adresa e-pošte već ima licencu ili probu. Prijavite se njome na portal i ondje kopirajte svoj ključ: {url}",
+        "trial_throttled": "  Previše zahtjeva. Pokušajte ponovno za otprilike {minutes} minuta ili nabavite ključ na portalu: {url}",
+        "trial_network_error": "  Licencni poslužitelj nije dostupan. Ključ možete nabaviti na portalu: {url}",
+        "trial_tls_error": "  Sigurna veza s licencnim poslužiteljem nije uspjela (provjera certifikata). Na macOS-u pokrenite 'Install Certificates.command' u mapi Pythona. Portal: {url}",
+        "trial_rejected": "  Poslužitelj je odbio zahtjev: {msg}",
+        "trial_bad_key": "  Poslužitelj je poslao ključ u neočekivanom formatu, nije spremljen. Nabavite ključ na portalu: {url}",
+        "trial_ok": "  Probni ključ je spreman ({package}, vrijedi do {date}): {masked}\n  Kopija je poslana i e-poštom. Portal: {url}",
+        "health_trial_used_hint": "Na ovom računalu već je bila proba, pa se novi probni ključ ovdje ne može aktivirati. Licencu možete kupiti na portalu (prijavite se adresom e-pošte korištenom za probu): {url}. Zatim upišite novi ključ u .env (QUORUM_LICENSE_KEY) i ponovno pokrenite instalacijski program (Ažuriraj).",
         "health_waiting": "Čekanje na pokretanje QuorumAI-ja (http://localhost:{port}/health, do 3 minute)",
         "health_failed": "QuorumAI nije odgovorio u 3 minute. Posljednji retci zapisnika orkestratora:",
-        "health_license_hint": "Zapisnik spominje licencu: provjerite ključ u .env (QUORUM_LICENSE_KEY), zatim ponovno pokrenite instalacijski program i odaberite Ažuriraj. Pomoć: https://license.quorumai.eu",
+        "health_license_hint": "Zapisnik spominje licencu: provjerite ključ u .env (QUORUM_LICENSE_KEY), zatim ponovno pokrenite instalacijski program i odaberite Ažuriraj. Pomoć: {url}",
         "quick_voice_skipped": "Docker ima malo memorije ({gb} GB), pa se prepoznavanje govora i čitanje naglas (Whisper + Piper) izostavljaju. Kasnije se mogu dodati putem Izmjene.",
         "install_kind_question": "Kako želite instalirati?",
-        "install_kind_quick": "Brza instalacija (preporučeno): traži samo licencni ključ, ostalo postavlja zadano i pokreće QuorumAI",
+        "install_kind_quick": "Brza instalacija (preporučeno): traži samo licencni ključ (nemate ključ? zatražite besplatnu 30-dnevnu probu s kodom e-poštom), ostalo postavlja zadano i pokreće QuorumAI",
         "install_kind_advanced": "Napredna: moduli, portovi i ključevi jedan po jedan",
         "port_shifted": "{name}: port {port} je zauzet, koristi se {new}",
         "env_backup": "Prethodni .env spremljen u: {path}",
@@ -1861,7 +2315,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker ne radi. Pokrenite Docker Desktop (macOS/Windows) ili uslugu docker (Linux), zatim pritisnite Enter.",
         "docker_permission": "Nemate dozvolu za Docker. Odjavite se i ponovno prijavite (grupa docker) ili pokrenite: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker je i dalje nedostupan:\n{err}",
-        "headless_no_license": "UPOZORENJE: nema licencnog ključa (QUORUM_LICENSE_KEY) ni terminala za upit. Bez njega se orkestrator neće pokrenuti. Pokrenite instalacijski program u terminalu ili postavite QUORUM_LICENSE_KEY. Besplatna 30-dnevna proba: https://license.quorumai.eu",
+        "headless_no_license": "UPOZORENJE: nema licencnog ključa (QUORUM_LICENSE_KEY) ni terminala za upit. Bez njega se orkestrator neće pokrenuti. Pokrenite instalacijski program u terminalu (može zatražiti besplatnu 30-dnevnu probu s kodom e-poštom) ili postavite QUORUM_LICENSE_KEY. Ključ i proba na portalu: {url}",
         "llm_hint": "Prvi korak u GUI-ju: Postavke > Pružatelji, dodajte tamo LLM pružatelja (API ključ ili lokalni Ollama).",
         "quick_summary": "Brza instalacija u {dir}. Moduli: {mods}",
         "welcome": "Dobrodošli u instalacijski program QuorumAI!",
@@ -1954,12 +2408,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "sl": {
         "lang_name": "Slovenščina",
         "license_format_invalid": "To ni videti kot licenčni ključ. Začne se s QL-, sledi 32 črk/števk v skupinah (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Kopirajte ga iz licenčnega e-sporočila.",
+        "license_choice_question": "Licenčni ključ:",
+        "license_choice_opts": "1) Imam licenčni ključ, vnesem ga\n2) Nimate ključa? Brezplačen 30-dnevni preizkus s kodo po e-pošti",
+        "license_prompt": "  QUORUM_LICENSE_KEY (licenca in preizkus: {url})",
+        "license_keep": "[ohrani obstoječega]",
+        "license_required": "  QUORUM_LICENSE_KEY je obvezen, brez njega se orkestrator ne zažene.",
+        "trial_email_prompt": "  Vaš e-poštni naslov (sem pošljemo kodo; prazno = nazaj)",
+        "trial_email_invalid": "  To ni videti kot e-poštni naslov.",
+        "trial_terms_intro": "  Za preizkus morate sprejeti Splošne pogoje in Obvestilo o zasebnosti:\n    Splošni pogoji: {terms}\n    Obvestilo o zasebnosti: {privacy}",
+        "trial_terms_question": "Ali jih sprejemate?",
+        "trial_terms_opts": "1) Sprejemam\n2) Nazaj",
+        "trial_marketing_question": "Vam lahko občasno pošiljamo novice o izdelku po e-pošti?",
+        "trial_marketing_opts": "1) Ne\n2) Da",
+        "trial_code_sent": "  Na {email} smo poslali 6-mestno kodo. Velja {minutes} minut.",
+        "trial_code_prompt": "  Koda iz e-pošte (prazno = nazaj)",
+        "trial_code_format": "  Koda ima 6 števk.",
+        "trial_code_invalid": "  Napačna koda, preostali poskusi: {left}.",
+        "trial_code_expired_question": "Koda je potekla ali ni več poskusov:",
+        "trial_code_expired_opts": "1) Pošlji novo kodo\n2) Uporabi drug e-poštni naslov\n3) Nazaj",
+        "trial_already_used": "  Ta e-poštni naslov že ima licenco ali preizkus. Z njim se prijavite na portal in od tam kopirajte svoj ključ: {url}",
+        "trial_throttled": "  Preveč zahtev. Poskusite znova čez približno {minutes} minut ali pridobite ključ na portalu: {url}",
+        "trial_network_error": "  Licenčni strežnik ni dosegljiv. Ključ lahko pridobite na portalu: {url}",
+        "trial_tls_error": "  Varna povezava z licenčnim strežnikom ni uspela (preverjanje potrdila). V macOS zaženite 'Install Certificates.command' v mapi Python. Portal: {url}",
+        "trial_rejected": "  Strežnik je zavrnil zahtevo: {msg}",
+        "trial_bad_key": "  Strežnik je poslal ključ v nepričakovani obliki, zato ni bil shranjen. Pridobite ključ na portalu: {url}",
+        "trial_ok": "  Preizkusni ključ je pripravljen ({package}, velja do {date}): {masked}\n  Kopijo smo poslali tudi po e-pošti. Portal: {url}",
+        "health_trial_used_hint": "Na tem računalniku je že bil preizkus, zato novega preizkusnega ključa tukaj ni mogoče aktivirati. Licenco lahko kupite na portalu (prijavite se z e-poštnim naslovom, uporabljenim za preizkus): {url}. Nato vpišite novi ključ v .env (QUORUM_LICENSE_KEY) in znova zaženite namestitveni program (Posodobi).",
         "health_waiting": "Čakanje na zagon QuorumAI (http://localhost:{port}/health, največ 3 minute)",
         "health_failed": "QuorumAI se v 3 minutah ni odzval. Zadnje vrstice dnevnika orkestratorja:",
-        "health_license_hint": "Dnevnik omenja licenco: preverite ključ v .env (QUORUM_LICENSE_KEY), nato znova zaženite namestitveni program in izberite Posodobi. Pomoč: https://license.quorumai.eu",
+        "health_license_hint": "Dnevnik omenja licenco: preverite ključ v .env (QUORUM_LICENSE_KEY), nato znova zaženite namestitveni program in izberite Posodobi. Pomoč: {url}",
         "quick_voice_skipped": "Docker ima malo pomnilnika ({gb} GB), zato sta prepoznavanje govora in branje na glas (Whisper + Piper) izpuščena. Pozneje ju lahko dodate z možnostjo Spremeni.",
         "install_kind_question": "Kako želite namestiti?",
-        "install_kind_quick": "Hitra namestitev (priporočeno): vpraša le za licenčni ključ, ostalo nastavi privzeto in zažene QuorumAI",
+        "install_kind_quick": "Hitra namestitev (priporočeno): vpraša le za licenčni ključ (nimate ključa? zahtevajte brezplačen 30-dnevni preizkus s kodo po e-pošti), ostalo nastavi privzeto in zažene QuorumAI",
         "install_kind_advanced": "Napredna: moduli, vrata in ključi enega za drugim",
         "port_shifted": "{name}: vrata {port} so zasedena, uporabljena bodo {new}",
         "env_backup": "Prejšnji .env shranjen v: {path}",
@@ -1972,7 +2452,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker ne teče. Zaženite Docker Desktop (macOS/Windows) ali storitev docker (Linux), nato pritisnite Enter.",
         "docker_permission": "Nimate dovoljenja za Docker. Odjavite se in znova prijavite (skupina docker) ali zaženite: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker še vedno ni dosegljiv:\n{err}",
-        "headless_no_license": "OPOZORILO: ni licenčnega ključa (QUORUM_LICENSE_KEY) in ni terminala, da bi ga vprašali. Brez njega se orkestrator ne zažene. Zaženite namestitveni program v terminalu ali nastavite QUORUM_LICENSE_KEY. Brezplačen 30-dnevni preizkus: https://license.quorumai.eu",
+        "headless_no_license": "OPOZORILO: ni licenčnega ključa (QUORUM_LICENSE_KEY) in ni terminala, da bi ga vprašali. Brez njega se orkestrator ne zažene. Zaženite namestitveni program v terminalu (lahko zahteva brezplačen 30-dnevni preizkus s kodo po e-pošti) ali nastavite QUORUM_LICENSE_KEY. Ključ in preizkus na portalu: {url}",
         "llm_hint": "Prvi korak v GUI: Nastavitve > Ponudniki, tam dodajte ponudnika LLM (ključ API ali lokalni Ollama).",
         "quick_summary": "Hitra namestitev v {dir}. Moduli: {mods}",
         "welcome": "Dobrodošli v namestitvenem programu QuorumAI!",
@@ -2065,12 +2545,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "el": {
         "lang_name": "Ελληνικά",
         "license_format_invalid": "Αυτό δεν μοιάζει με κλειδί άδειας. Ξεκινά με QL- και ακολουθούν 32 γράμματα/ψηφία σε ομάδες (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Αντιγράψτε το από το email της άδειας.",
+        "license_choice_question": "Κλειδί άδειας:",
+        "license_choice_opts": "1) Έχω κλειδί άδειας, θα το εισαγάγω\n2) Δεν έχετε κλειδί; Δωρεάν δοκιμή 30 ημερών με κωδικό μέσω email",
+        "license_prompt": "  QUORUM_LICENSE_KEY (άδεια και δοκιμή: {url})",
+        "license_keep": "[διατήρηση υπάρχοντος]",
+        "license_required": "  Το QUORUM_LICENSE_KEY είναι υποχρεωτικό, χωρίς αυτό ο orchestrator δεν ξεκινά.",
+        "trial_email_prompt": "  Η διεύθυνση email σας (εδώ στέλνουμε τον κωδικό· κενό = πίσω)",
+        "trial_email_invalid": "  Αυτό δεν μοιάζει με διεύθυνση email.",
+        "trial_terms_intro": "  Η δοκιμή απαιτεί αποδοχή των Όρων και Προϋποθέσεων και της Ειδοποίησης Απορρήτου:\n    Όροι και Προϋποθέσεις: {terms}\n    Ειδοποίηση Απορρήτου: {privacy}",
+        "trial_terms_question": "Τους αποδέχεστε;",
+        "trial_terms_opts": "1) Αποδέχομαι\n2) Πίσω",
+        "trial_marketing_question": "Μπορούμε να σας στέλνουμε περιστασιακά νέα για το προϊόν μέσω email;",
+        "trial_marketing_opts": "1) Όχι\n2) Ναι",
+        "trial_code_sent": "  Στείλαμε έναν 6ψήφιο κωδικό στο {email}. Ισχύει για {minutes} λεπτά.",
+        "trial_code_prompt": "  Κωδικός από το email (κενό = πίσω)",
+        "trial_code_format": "  Ο κωδικός έχει 6 ψηφία.",
+        "trial_code_invalid": "  Λάθος κωδικός, απομένουν {left} προσπάθειες.",
+        "trial_code_expired_question": "Ο κωδικός έληξε ή δεν απομένουν προσπάθειες:",
+        "trial_code_expired_opts": "1) Αποστολή νέου κωδικού\n2) Χρήση άλλης διεύθυνσης email\n3) Πίσω",
+        "trial_already_used": "  Αυτή η διεύθυνση email έχει ήδη άδεια ή δοκιμή. Συνδεθείτε με αυτήν στην πύλη και αντιγράψτε το κλειδί σας από εκεί: {url}",
+        "trial_throttled": "  Πάρα πολλά αιτήματα. Δοκιμάστε ξανά σε περίπου {minutes} λεπτά ή αποκτήστε κλειδί από την πύλη: {url}",
+        "trial_network_error": "  Ο διακομιστής αδειών δεν είναι προσβάσιμος. Μπορείτε να αποκτήσετε κλειδί από την πύλη: {url}",
+        "trial_tls_error": "  Η ασφαλής σύνδεση με τον διακομιστή αδειών απέτυχε (έλεγχος πιστοποιητικού). Στο macOS εκτελέστε το 'Install Certificates.command' στον φάκελο της Python. Πύλη: {url}",
+        "trial_rejected": "  Ο διακομιστής απέρριψε το αίτημα: {msg}",
+        "trial_bad_key": "  Ο διακομιστής έστειλε κλειδί σε απρόσμενη μορφή, δεν αποθηκεύτηκε. Αποκτήστε κλειδί από την πύλη: {url}",
+        "trial_ok": "  Το δοκιμαστικό κλειδί είναι έτοιμο ({package}, ισχύει έως {date}): {masked}\n  Ένα αντίγραφο στάλθηκε και μέσω email. Πύλη: {url}",
+        "health_trial_used_hint": "Σε αυτόν τον υπολογιστή έχει ήδη γίνει δοκιμή, οπότε το νέο δοκιμαστικό κλειδί δεν μπορεί να ενεργοποιηθεί εδώ. Μπορείτε να αγοράσετε άδεια από την πύλη (συνδεθείτε με τη διεύθυνση email της δοκιμής): {url}. Στη συνέχεια βάλτε το νέο κλειδί στο .env (QUORUM_LICENSE_KEY) και εκτελέστε ξανά το πρόγραμμα εγκατάστασης (Ενημέρωση).",
         "health_waiting": "Αναμονή για την εκκίνηση του QuorumAI (http://localhost:{port}/health, έως 3 λεπτά)",
         "health_failed": "Το QuorumAI δεν απάντησε μέσα σε 3 λεπτά. Οι τελευταίες γραμμές του αρχείου καταγραφής του orchestrator:",
-        "health_license_hint": "Το αρχείο καταγραφής αναφέρει την άδεια: ελέγξτε το κλειδί στο .env (QUORUM_LICENSE_KEY), εκτελέστε ξανά το πρόγραμμα εγκατάστασης και επιλέξτε Ενημέρωση. Βοήθεια: https://license.quorumai.eu",
+        "health_license_hint": "Το αρχείο καταγραφής αναφέρει την άδεια: ελέγξτε το κλειδί στο .env (QUORUM_LICENSE_KEY), εκτελέστε ξανά το πρόγραμμα εγκατάστασης και επιλέξτε Ενημέρωση. Βοήθεια: {url}",
         "quick_voice_skipped": "Το Docker έχει λίγη μνήμη ({gb} GB), οπότε η αναγνώριση ομιλίας και η ανάγνωση φωναχτά (Whisper + Piper) παραλείπονται. Μπορείτε να τα προσθέσετε αργότερα με την Τροποποίηση.",
         "install_kind_question": "Πώς θέλετε να εγκαταστήσετε;",
-        "install_kind_quick": "Γρήγορη εγκατάσταση (συνιστάται): ζητά μόνο το κλειδί άδειας, τα υπόλοιπα προεπιλογές, και εκκινεί το QuorumAI",
+        "install_kind_quick": "Γρήγορη εγκατάσταση (συνιστάται): ζητά μόνο το κλειδί άδειας (δεν έχετε κλειδί; ζητήστε δωρεάν δοκιμή 30 ημερών με κωδικό μέσω email), τα υπόλοιπα προεπιλογές, και εκκινεί το QuorumAI",
         "install_kind_advanced": "Προχωρημένη: επιλογή μονάδων, θυρών και κλειδιών ένα προς ένα",
         "port_shifted": "{name}: η θύρα {port} είναι κατειλημμένη, χρησιμοποιείται η {new}",
         "env_backup": "Το προηγούμενο .env αποθηκεύτηκε στο: {path}",
@@ -2083,7 +2589,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Το Docker δεν εκτελείται. Ξεκινήστε το Docker Desktop (macOS/Windows) ή την υπηρεσία docker (Linux) και πατήστε Enter.",
         "docker_permission": "Δεν έχετε δικαίωμα χρήσης του Docker. Αποσυνδεθείτε και συνδεθείτε ξανά (ομάδα docker) ή εκτελέστε: sg docker -c 'python3 install.py'",
         "docker_still_down": "Το Docker παραμένει μη προσβάσιμο:\n{err}",
-        "headless_no_license": "ΠΡΟΣΟΧΗ: δεν υπάρχει κλειδί άδειας (QUORUM_LICENSE_KEY) ούτε τερματικό για να ζητηθεί. Χωρίς αυτό ο orchestrator δεν ξεκινά. Εκτελέστε το πρόγραμμα εγκατάστασης σε τερματικό ή ορίστε QUORUM_LICENSE_KEY. Δωρεάν δοκιμή 30 ημερών: https://license.quorumai.eu",
+        "headless_no_license": "ΠΡΟΣΟΧΗ: δεν υπάρχει κλειδί άδειας (QUORUM_LICENSE_KEY) ούτε τερματικό για να ζητηθεί. Χωρίς αυτό ο orchestrator δεν ξεκινά. Εκτελέστε το πρόγραμμα εγκατάστασης σε τερματικό (μπορεί να ζητήσει δωρεάν δοκιμή 30 ημερών με κωδικό μέσω email) ή ορίστε QUORUM_LICENSE_KEY. Κλειδί και δοκιμή στην πύλη: {url}",
         "llm_hint": "Πρώτο βήμα στο GUI: Ρυθμίσεις > Πάροχοι, προσθέστε εκεί έναν πάροχο LLM (κλειδί API ή τοπικό Ollama).",
         "quick_summary": "Γρήγορη εγκατάσταση στο {dir}. Μονάδες: {mods}",
         "welcome": "Καλώς ήρθατε στον εγκαταστάτη του QuorumAI!",
@@ -2176,12 +2682,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "da": {
         "lang_name": "Dansk",
         "license_format_invalid": "Det ligner ikke en licensnøgle. Den starter med QL- efterfulgt af 32 bogstaver/cifre i grupper (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Kopiér den fra licensmailen.",
+        "license_choice_question": "Licensnøgle:",
+        "license_choice_opts": "1) Jeg har en licensnøgle og indtaster den\n2) Ingen nøgle? Gratis 30-dages prøve med en e-mailkode",
+        "license_prompt": "  QUORUM_LICENSE_KEY (licens og prøve: {url})",
+        "license_keep": "[behold eksisterende]",
+        "license_required": "  QUORUM_LICENSE_KEY er påkrævet, uden den starter orkestratoren ikke.",
+        "trial_email_prompt": "  Din e-mailadresse (vi sender koden hertil; tom = tilbage)",
+        "trial_email_invalid": "  Det ligner ikke en e-mailadresse.",
+        "trial_terms_intro": "  Prøven kræver, at du accepterer Vilkår og betingelser og Privatlivspolitikken:\n    Vilkår og betingelser: {terms}\n    Privatlivspolitik: {privacy}",
+        "trial_terms_question": "Accepterer du dem?",
+        "trial_terms_opts": "1) Jeg accepterer\n2) Tilbage",
+        "trial_marketing_question": "Må vi af og til sende dig produktnyheder pr. e-mail?",
+        "trial_marketing_opts": "1) Nej\n2) Ja",
+        "trial_code_sent": "  Vi har sendt en 6-cifret kode til {email}. Den er gyldig i {minutes} minutter.",
+        "trial_code_prompt": "  Koden fra e-mailen (tom = tilbage)",
+        "trial_code_format": "  Koden er på 6 cifre.",
+        "trial_code_invalid": "  Forkert kode, {left} forsøg tilbage.",
+        "trial_code_expired_question": "Koden er udløbet, eller der er ingen forsøg tilbage:",
+        "trial_code_expired_opts": "1) Send en ny kode\n2) Brug en anden e-mailadresse\n3) Tilbage",
+        "trial_already_used": "  Denne e-mailadresse har allerede en licens eller en prøve. Log ind på portalen med den, og kopiér din nøgle derfra: {url}",
+        "trial_throttled": "  For mange forespørgsler. Prøv igen om cirka {minutes} minutter, eller hent en nøgle på portalen: {url}",
+        "trial_network_error": "  Licensserveren kan ikke nås. Du kan få en nøgle på portalen: {url}",
+        "trial_tls_error": "  Den sikre forbindelse til licensserveren mislykkedes (certifikatkontrol). På macOS skal du køre 'Install Certificates.command' i Python-mappen. Portal: {url}",
+        "trial_rejected": "  Serveren afviste anmodningen: {msg}",
+        "trial_bad_key": "  Serveren sendte en nøgle i et uventet format, den blev ikke gemt. Hent en nøgle på portalen: {url}",
+        "trial_ok": "  Prøvenøglen er klar ({package}, gyldig til {date}): {masked}\n  En kopi er også sendt pr. e-mail. Portal: {url}",
+        "health_trial_used_hint": "Denne maskine har allerede haft en prøve, så den nye prøvenøgle kan ikke aktiveres her. Du kan købe en licens på portalen (log ind med den e-mailadresse, du brugte til prøven): {url}. Indsæt derefter den nye nøgle i .env (QUORUM_LICENSE_KEY), og kør installationsprogrammet igen (Opdater).",
         "health_waiting": "Venter på at QuorumAI starter (http://localhost:{port}/health, op til 3 minutter)",
         "health_failed": "QuorumAI svarede ikke inden for 3 minutter. De sidste linjer i orkestratorens log:",
-        "health_license_hint": "Loggen nævner licensen: tjek nøglen i .env (QUORUM_LICENSE_KEY), kør derefter installationsprogrammet igen og vælg Opdater. Hjælp: https://license.quorumai.eu",
+        "health_license_hint": "Loggen nævner licensen: tjek nøglen i .env (QUORUM_LICENSE_KEY), kør derefter installationsprogrammet igen og vælg Opdater. Hjælp: {url}",
         "quick_voice_skipped": "Docker har lidt hukommelse ({gb} GB), så talegenkendelse og oplæsning (Whisper + Piper) springes over. Kan tilføjes senere via Rediger.",
         "install_kind_question": "Hvordan vil du installere?",
-        "install_kind_quick": "Hurtig installation (anbefalet): spørger kun om licensnøglen, bruger standardværdier og starter QuorumAI",
+        "install_kind_quick": "Hurtig installation (anbefalet): spørger kun om licensnøglen (ingen nøgle? bestil en gratis 30-dages prøve med en e-mailkode), bruger standardværdier og starter QuorumAI",
         "install_kind_advanced": "Avanceret: vælg moduler, porte og nøgler én ad gangen",
         "port_shifted": "{name}: port {port} er optaget, bruger {new}",
         "env_backup": "Tidligere .env gemt i: {path}",
@@ -2194,7 +2726,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker kører ikke. Start Docker Desktop (macOS/Windows) eller docker-tjenesten (Linux), og tryk derefter Enter.",
         "docker_permission": "Du har ikke adgang til Docker. Log ud og ind igen (gruppen docker), eller kør: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker kan stadig ikke nås:\n{err}",
-        "headless_no_license": "ADVARSEL: ingen licensnøgle (QUORUM_LICENSE_KEY) og ingen terminal at spørge i. Uden den starter orkestratoren ikke. Kør installationsprogrammet i en terminal eller angiv QUORUM_LICENSE_KEY. Gratis 30-dages prøve: https://license.quorumai.eu",
+        "headless_no_license": "ADVARSEL: ingen licensnøgle (QUORUM_LICENSE_KEY) og ingen terminal at spørge i. Uden den starter orkestratoren ikke. Kør installationsprogrammet i en terminal (det kan bestille en gratis 30-dages prøve med en e-mailkode) eller angiv QUORUM_LICENSE_KEY. Nøgle og prøve på portalen: {url}",
         "llm_hint": "Første skridt i GUI'en: Indstillinger > Udbydere, tilføj en LLM-udbyder der (API-nøgle eller lokal Ollama).",
         "quick_summary": "Hurtig installation i {dir}. Moduler: {mods}",
         "welcome": "Velkommen til QuorumAI-installationsprogrammet!",
@@ -2287,12 +2819,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "fi": {
         "lang_name": "Suomi",
         "license_format_invalid": "Tämä ei näytä lisenssiavaimelta. Se alkaa QL- ja jatkuu 32 kirjaimella/numerolla ryhmissä (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Kopioi se lisenssisähköpostista.",
+        "license_choice_question": "Lisenssiavain:",
+        "license_choice_opts": "1) Minulla on lisenssiavain, syötän sen\n2) Ei avainta? Ilmainen 30 päivän kokeilu sähköpostikoodilla",
+        "license_prompt": "  QUORUM_LICENSE_KEY (lisenssi ja kokeilu: {url})",
+        "license_keep": "[säilytä nykyinen]",
+        "license_required": "  QUORUM_LICENSE_KEY on pakollinen, ilman sitä orkestraattori ei käynnisty.",
+        "trial_email_prompt": "  Sähköpostiosoitteesi (lähetämme koodin tähän; tyhjä = takaisin)",
+        "trial_email_invalid": "  Tämä ei näytä sähköpostiosoitteelta.",
+        "trial_terms_intro": "  Kokeilu edellyttää käyttöehtojen ja tietosuojaselosteen hyväksymistä:\n    Käyttöehdot: {terms}\n    Tietosuojaseloste: {privacy}",
+        "trial_terms_question": "Hyväksytkö ne?",
+        "trial_terms_opts": "1) Hyväksyn\n2) Takaisin",
+        "trial_marketing_question": "Saammeko lähettää sinulle silloin tällöin tuoteuutisia sähköpostilla?",
+        "trial_marketing_opts": "1) Ei\n2) Kyllä",
+        "trial_code_sent": "  Lähetimme 6-numeroisen koodin osoitteeseen {email}. Se on voimassa {minutes} minuuttia.",
+        "trial_code_prompt": "  Koodi sähköpostista (tyhjä = takaisin)",
+        "trial_code_format": "  Koodissa on 6 numeroa.",
+        "trial_code_invalid": "  Väärä koodi, yrityksiä jäljellä: {left}.",
+        "trial_code_expired_question": "Koodi on vanhentunut tai yritykset ovat loppuneet:",
+        "trial_code_expired_opts": "1) Lähetä uusi koodi\n2) Käytä toista sähköpostiosoitetta\n3) Takaisin",
+        "trial_already_used": "  Tällä sähköpostiosoitteella on jo lisenssi tai kokeilu. Kirjaudu sillä portaaliin ja kopioi avaimesi sieltä: {url}",
+        "trial_throttled": "  Liikaa pyyntöjä. Yritä uudelleen noin {minutes} minuutin kuluttua tai hanki avain portaalista: {url}",
+        "trial_network_error": "  Lisenssipalvelimeen ei saada yhteyttä. Voit hankkia avaimen portaalista: {url}",
+        "trial_tls_error": "  Suojattu yhteys lisenssipalvelimeen epäonnistui (varmenteen tarkistus). Suorita macOS:ssä Python-kansion 'Install Certificates.command'. Portaali: {url}",
+        "trial_rejected": "  Palvelin hylkäsi pyynnön: {msg}",
+        "trial_bad_key": "  Palvelin lähetti avaimen odottamattomassa muodossa, sitä ei tallennettu. Hanki avain portaalista: {url}",
+        "trial_ok": "  Kokeiluavain valmis ({package}, voimassa {date} asti): {masked}\n  Kopio lähetettiin myös sähköpostilla. Portaali: {url}",
+        "health_trial_used_hint": "Tällä koneella on jo ollut kokeilu, joten uutta kokeiluavainta ei voi aktivoida täällä. Voit ostaa lisenssin portaalista (kirjaudu kokeiluun käytetyllä sähköpostiosoitteella): {url}. Lisää sitten uusi avain .env-tiedostoon (QUORUM_LICENSE_KEY) ja suorita asennusohjelma uudelleen (Päivitä).",
         "health_waiting": "Odotetaan QuorumAI:n käynnistymistä (http://localhost:{port}/health, enintään 3 minuuttia)",
         "health_failed": "QuorumAI ei vastannut 3 minuutissa. Orkestraattorin lokin viimeiset rivit:",
-        "health_license_hint": "Loki mainitsee lisenssin: tarkista avain .env-tiedostosta (QUORUM_LICENSE_KEY), suorita asennusohjelma uudelleen ja valitse Päivitä. Apua: https://license.quorumai.eu",
+        "health_license_hint": "Loki mainitsee lisenssin: tarkista avain .env-tiedostosta (QUORUM_LICENSE_KEY), suorita asennusohjelma uudelleen ja valitse Päivitä. Apua: {url}",
         "quick_voice_skipped": "Dockerilla on vähän muistia ({gb} Gt), joten puheentunnistus ja ääneenluku (Whisper + Piper) jätetään pois. Ne voi lisätä myöhemmin Muokkaa-toiminnolla.",
         "install_kind_question": "Miten haluat asentaa?",
-        "install_kind_quick": "Pika-asennus (suositeltu): kysyy vain lisenssiavaimen, muut oletusarvoilla, ja käynnistää QuorumAI:n",
+        "install_kind_quick": "Pika-asennus (suositeltu): kysyy vain lisenssiavaimen (ei avainta? pyydä ilmainen 30 päivän kokeilu sähköpostikoodilla), muut oletusarvoilla, ja käynnistää QuorumAI:n",
         "install_kind_advanced": "Edistynyt: valitse moduulit, portit ja avaimet yksitellen",
         "port_shifted": "{name}: portti {port} on varattu, käytetään porttia {new}",
         "env_backup": "Aiempi .env tallennettu: {path}",
@@ -2305,7 +2863,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker ei ole käynnissä. Käynnistä Docker Desktop (macOS/Windows) tai docker-palvelu (Linux) ja paina Enter.",
         "docker_permission": "Sinulla ei ole oikeutta Dockeriin. Kirjaudu ulos ja takaisin (docker-ryhmä) tai suorita: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker ei edelleenkään vastaa:\n{err}",
-        "headless_no_license": "VAROITUS: lisenssiavain (QUORUM_LICENSE_KEY) puuttuu, eikä päätettä ole sen kysymiseen. Ilman sitä orkestraattori ei käynnisty. Suorita asennusohjelma päätteessä tai aseta QUORUM_LICENSE_KEY. Ilmainen 30 päivän kokeilu: https://license.quorumai.eu",
+        "headless_no_license": "VAROITUS: lisenssiavain (QUORUM_LICENSE_KEY) puuttuu, eikä päätettä ole sen kysymiseen. Ilman sitä orkestraattori ei käynnisty. Suorita asennusohjelma päätteessä (se voi pyytää ilmaisen 30 päivän kokeilun sähköpostikoodilla) tai aseta QUORUM_LICENSE_KEY. Avain ja kokeilu portaalissa: {url}",
         "llm_hint": "Ensimmäinen vaihe GUI:ssa: Asetukset > Palveluntarjoajat, lisää sinne LLM-palveluntarjoaja (API-avain tai paikallinen Ollama).",
         "quick_summary": "Pika-asennus kansioon {dir}. Moduulit: {mods}",
         "welcome": "Tervetuloa QuorumAI-asennusohjelmaan!",
@@ -2398,12 +2956,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "lt": {
         "lang_name": "Lietuvių",
         "license_format_invalid": "Tai nepanašu į licencijos raktą. Jis prasideda QL-, toliau 32 raidės/skaitmenys grupėmis (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Nukopijuokite jį iš licencijos el. laiško.",
+        "license_choice_question": "Licencijos raktas:",
+        "license_choice_opts": "1) Turiu licencijos raktą, įvesiu jį\n2) Neturite rakto? Nemokamas 30 dienų bandymas su el. pašto kodu",
+        "license_prompt": "  QUORUM_LICENSE_KEY (licencija ir bandymas: {url})",
+        "license_keep": "[palikti esamą]",
+        "license_required": "  QUORUM_LICENSE_KEY privalomas, be jo orkestratorius nepasileis.",
+        "trial_email_prompt": "  Jūsų el. pašto adresas (čia išsiųsime kodą; tuščia = atgal)",
+        "trial_email_invalid": "  Tai nepanašu į el. pašto adresą.",
+        "trial_terms_intro": "  Bandymui reikia sutikti su Naudojimo sąlygomis ir Privatumo pranešimu:\n    Naudojimo sąlygos: {terms}\n    Privatumo pranešimas: {privacy}",
+        "trial_terms_question": "Ar sutinkate?",
+        "trial_terms_opts": "1) Sutinku\n2) Atgal",
+        "trial_marketing_question": "Ar galime kartais siųsti jums produkto naujienas el. paštu?",
+        "trial_marketing_opts": "1) Ne\n2) Taip",
+        "trial_code_sent": "  Išsiuntėme 6 skaitmenų kodą adresu {email}. Jis galioja {minutes} min.",
+        "trial_code_prompt": "  Kodas iš el. laiško (tuščia = atgal)",
+        "trial_code_format": "  Kodą sudaro 6 skaitmenys.",
+        "trial_code_invalid": "  Neteisingas kodas, liko mėginimų: {left}.",
+        "trial_code_expired_question": "Kodo galiojimas baigėsi arba nebeliko mėginimų:",
+        "trial_code_expired_opts": "1) Siųsti naują kodą\n2) Naudoti kitą el. pašto adresą\n3) Atgal",
+        "trial_already_used": "  Šis el. pašto adresas jau turi licenciją arba bandymą. Prisijunkite su juo prie portalo ir nukopijuokite raktą iš ten: {url}",
+        "trial_throttled": "  Per daug užklausų. Pabandykite dar kartą maždaug po {minutes} min. arba gaukite raktą portale: {url}",
+        "trial_network_error": "  Licencijų serveris nepasiekiamas. Raktą galite gauti portale: {url}",
+        "trial_tls_error": "  Nepavyko užmegzti saugaus ryšio su licencijų serveriu (sertifikato patikra). macOS sistemoje paleiskite 'Install Certificates.command' Python aplanke. Portalas: {url}",
+        "trial_rejected": "  Serveris atmetė užklausą: {msg}",
+        "trial_bad_key": "  Serveris atsiuntė netikėto formato raktą, jis neišsaugotas. Gaukite raktą portale: {url}",
+        "trial_ok": "  Bandomasis raktas paruoštas ({package}, galioja iki {date}): {masked}\n  Kopija išsiųsta ir el. paštu. Portalas: {url}",
+        "health_trial_used_hint": "Šiame kompiuteryje jau buvo bandymas, todėl naujo bandomojo rakto čia aktyvuoti negalima. Licenciją galite įsigyti portale (prisijunkite el. pašto adresu, naudotu bandymui): {url}. Tada įrašykite naują raktą į .env (QUORUM_LICENSE_KEY) ir vėl paleiskite diegimo programą (Atnaujinti).",
         "health_waiting": "Laukiama, kol QuorumAI pasileis (http://localhost:{port}/health, iki 3 minučių)",
         "health_failed": "QuorumAI neatsakė per 3 minutes. Paskutinės orkestratoriaus žurnalo eilutės:",
-        "health_license_hint": "Žurnale minima licencija: patikrinkite raktą .env faile (QUORUM_LICENSE_KEY), tada vėl paleiskite diegimo programą ir pasirinkite Atnaujinti. Pagalba: https://license.quorumai.eu",
+        "health_license_hint": "Žurnale minima licencija: patikrinkite raktą .env faile (QUORUM_LICENSE_KEY), tada vėl paleiskite diegimo programą ir pasirinkite Atnaujinti. Pagalba: {url}",
         "quick_voice_skipped": "Docker turi mažai atminties ({gb} GB), todėl kalbos atpažinimas ir skaitymas balsu (Whisper + Piper) praleidžiami. Vėliau juos galima pridėti per Keisti.",
         "install_kind_question": "Kaip norite diegti?",
-        "install_kind_quick": "Greitas diegimas (rekomenduojama): klausia tik licencijos rakto, kitką nustato numatytai ir paleidžia QuorumAI",
+        "install_kind_quick": "Greitas diegimas (rekomenduojama): klausia tik licencijos rakto (neturite rakto? užsisakykite nemokamą 30 dienų bandymą su el. pašto kodu), kitką nustato numatytai ir paleidžia QuorumAI",
         "install_kind_advanced": "Išplėstinis: moduliai, prievadai ir raktai po vieną",
         "port_shifted": "{name}: prievadas {port} užimtas, naudojamas {new}",
         "env_backup": "Ankstesnis .env išsaugotas: {path}",
@@ -2416,7 +3000,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker neveikia. Paleiskite Docker Desktop (macOS/Windows) arba docker tarnybą (Linux) ir paspauskite Enter.",
         "docker_permission": "Neturite teisių naudoti Docker. Atsijunkite ir vėl prisijunkite (grupė docker) arba paleiskite: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker vis dar nepasiekiamas:\n{err}",
-        "headless_no_license": "DĖMESIO: nėra licencijos rakto (QUORUM_LICENSE_KEY) ir nėra terminalo jam paklausti. Be jo orkestratorius nepasileis. Paleiskite diegimo programą terminale arba nustatykite QUORUM_LICENSE_KEY. Nemokamas 30 dienų bandymas: https://license.quorumai.eu",
+        "headless_no_license": "DĖMESIO: nėra licencijos rakto (QUORUM_LICENSE_KEY) ir nėra terminalo jam paklausti. Be jo orkestratorius nepasileis. Paleiskite diegimo programą terminale (ji gali užsakyti nemokamą 30 dienų bandymą su el. pašto kodu) arba nustatykite QUORUM_LICENSE_KEY. Raktas ir bandymas portale: {url}",
         "llm_hint": "Pirmas žingsnis GUI: Nustatymai > Teikėjai, pridėkite ten LLM teikėją (API raktas arba vietinis Ollama).",
         "quick_summary": "Greitas diegimas į {dir}. Moduliai: {mods}",
         "welcome": "Sveiki atvykę į QuorumAI diegimo programą!",
@@ -2509,12 +3093,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "lv": {
         "lang_name": "Latviešu",
         "license_format_invalid": "Tas neizskatās pēc licences atslēgas. Tā sākas ar QL-, tad 32 burti/cipari grupās (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Nokopējiet to no licences e-pasta.",
+        "license_choice_question": "Licences atslēga:",
+        "license_choice_opts": "1) Man ir licences atslēga, ievadīšu to\n2) Nav atslēgas? Bezmaksas 30 dienu izmēģinājums ar e-pasta kodu",
+        "license_prompt": "  QUORUM_LICENSE_KEY (licence un izmēģinājums: {url})",
+        "license_keep": "[paturēt esošo]",
+        "license_required": "  QUORUM_LICENSE_KEY ir obligāta, bez tās orķestrators nestartēsies.",
+        "trial_email_prompt": "  Jūsu e-pasta adrese (uz to nosūtīsim kodu; tukšs = atpakaļ)",
+        "trial_email_invalid": "  Tas neizskatās pēc e-pasta adreses.",
+        "trial_terms_intro": "  Izmēģinājumam jāpieņem Lietošanas noteikumi un Privātuma paziņojums:\n    Lietošanas noteikumi: {terms}\n    Privātuma paziņojums: {privacy}",
+        "trial_terms_question": "Vai jūs tos pieņemat?",
+        "trial_terms_opts": "1) Pieņemu\n2) Atpakaļ",
+        "trial_marketing_question": "Vai drīkstam reizēm sūtīt jums produkta jaunumus pa e-pastu?",
+        "trial_marketing_opts": "1) Nē\n2) Jā",
+        "trial_code_sent": "  Mēs nosūtījām 6 ciparu kodu uz {email}. Tas ir derīgs {minutes} minūtes.",
+        "trial_code_prompt": "  Kods no e-pasta (tukšs = atpakaļ)",
+        "trial_code_format": "  Kodā ir 6 cipari.",
+        "trial_code_invalid": "  Nepareizs kods, atlikušie mēģinājumi: {left}.",
+        "trial_code_expired_question": "Koda derīgums ir beidzies vai mēģinājumi ir izsmelti:",
+        "trial_code_expired_opts": "1) Sūtīt jaunu kodu\n2) Izmantot citu e-pasta adresi\n3) Atpakaļ",
+        "trial_already_used": "  Šai e-pasta adresei jau ir licence vai izmēģinājums. Piesakieties ar to portālā un nokopējiet atslēgu no turienes: {url}",
+        "trial_throttled": "  Pārāk daudz pieprasījumu. Mēģiniet vēlreiz pēc aptuveni {minutes} minūtēm vai iegūstiet atslēgu portālā: {url}",
+        "trial_network_error": "  Licenču serveris nav sasniedzams. Atslēgu varat iegūt portālā: {url}",
+        "trial_tls_error": "  Drošs savienojums ar licenču serveri neizdevās (sertifikāta pārbaude). macOS sistēmā palaidiet 'Install Certificates.command' Python mapē. Portāls: {url}",
+        "trial_rejected": "  Serveris noraidīja pieprasījumu: {msg}",
+        "trial_bad_key": "  Serveris nosūtīja atslēgu negaidītā formātā, tā netika saglabāta. Iegūstiet atslēgu portālā: {url}",
+        "trial_ok": "  Izmēģinājuma atslēga gatava ({package}, derīga līdz {date}): {masked}\n  Kopija nosūtīta arī pa e-pastu. Portāls: {url}",
+        "health_trial_used_hint": "Šajā datorā jau ir bijis izmēģinājums, tāpēc jauno izmēģinājuma atslēgu šeit nevar aktivizēt. Licenci varat iegādāties portālā (piesakieties ar izmēģinājumam izmantoto e-pasta adresi): {url}. Pēc tam ierakstiet jauno atslēgu .env (QUORUM_LICENSE_KEY) un vēlreiz palaidiet instalētāju (Atjaunināt).",
         "health_waiting": "Gaida, kamēr QuorumAI startē (http://localhost:{port}/health, līdz 3 minūtēm)",
         "health_failed": "QuorumAI 3 minūšu laikā neatbildēja. Orķestratora žurnāla pēdējās rindas:",
-        "health_license_hint": "Žurnālā minēta licence: pārbaudiet atslēgu .env (QUORUM_LICENSE_KEY), tad vēlreiz palaidiet instalētāju un izvēlieties Atjaunināt. Palīdzība: https://license.quorumai.eu",
+        "health_license_hint": "Žurnālā minēta licence: pārbaudiet atslēgu .env (QUORUM_LICENSE_KEY), tad vēlreiz palaidiet instalētāju un izvēlieties Atjaunināt. Palīdzība: {url}",
         "quick_voice_skipped": "Docker ir maz atmiņas ({gb} GB), tāpēc runas atpazīšana un nolasīšana (Whisper + Piper) tiek izlaista. Vēlāk tās var pievienot ar Mainīt.",
         "install_kind_question": "Kā vēlaties instalēt?",
-        "install_kind_quick": "Ātrā instalēšana (ieteicams): jautā tikai licences atslēgu, pārējo iestata pēc noklusējuma un palaiž QuorumAI",
+        "install_kind_quick": "Ātrā instalēšana (ieteicams): jautā tikai licences atslēgu (nav atslēgas? pieprasiet bezmaksas 30 dienu izmēģinājumu ar e-pasta kodu), pārējo iestata pēc noklusējuma un palaiž QuorumAI",
         "install_kind_advanced": "Paplašinātā: moduļi, porti un atslēgas pa vienam",
         "port_shifted": "{name}: ports {port} ir aizņemts, tiek izmantots {new}",
         "env_backup": "Iepriekšējais .env saglabāts: {path}",
@@ -2527,7 +3137,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker nedarbojas. Palaidiet Docker Desktop (macOS/Windows) vai docker servisu (Linux) un nospiediet Enter.",
         "docker_permission": "Jums nav tiesību izmantot Docker. Izrakstieties un pierakstieties vēlreiz (grupa docker) vai palaidiet: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker joprojām nav sasniedzams:\n{err}",
-        "headless_no_license": "UZMANĪBU: nav licences atslēgas (QUORUM_LICENSE_KEY) un nav termināļa, lai to pajautātu. Bez tās orķestrators nestartēsies. Palaidiet instalētāju terminālī vai iestatiet QUORUM_LICENSE_KEY. Bezmaksas 30 dienu izmēģinājums: https://license.quorumai.eu",
+        "headless_no_license": "UZMANĪBU: nav licences atslēgas (QUORUM_LICENSE_KEY) un nav termināļa, lai to pajautātu. Bez tās orķestrators nestartēsies. Palaidiet instalētāju terminālī (tas var pieprasīt bezmaksas 30 dienu izmēģinājumu ar e-pasta kodu) vai iestatiet QUORUM_LICENSE_KEY. Atslēga un izmēģinājums portālā: {url}",
         "llm_hint": "Pirmais solis GUI: Iestatījumi > Nodrošinātāji, pievienojiet tur LLM nodrošinātāju (API atslēga vai lokāls Ollama).",
         "quick_summary": "Ātrā instalēšana mapē {dir}. Moduļi: {mods}",
         "welcome": "Laipni lūdzam QuorumAI instalācijas programmā!",
@@ -2620,12 +3230,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "et": {
         "lang_name": "Eesti",
         "license_format_invalid": "See ei näe välja nagu litsentsivõti. See algab QL- ja jätkub 32 tähe/numbriga rühmadena (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Kopeerige see litsentsi e-kirjast.",
+        "license_choice_question": "Litsentsivõti:",
+        "license_choice_opts": "1) Mul on litsentsivõti, sisestan selle\n2) Võtit pole? Tasuta 30-päevane prooviperiood e-posti koodiga",
+        "license_prompt": "  QUORUM_LICENSE_KEY (litsents ja prooviperiood: {url})",
+        "license_keep": "[jäta olemasolev]",
+        "license_required": "  QUORUM_LICENSE_KEY on kohustuslik, ilma selleta orkestraator ei käivitu.",
+        "trial_email_prompt": "  Teie e-posti aadress (saadame koodi siia; tühi = tagasi)",
+        "trial_email_invalid": "  See ei näe välja nagu e-posti aadress.",
+        "trial_terms_intro": "  Prooviperioodiks peate nõustuma kasutustingimuste ja privaatsusteatega:\n    Kasutustingimused: {terms}\n    Privaatsusteade: {privacy}",
+        "trial_terms_question": "Kas nõustute nendega?",
+        "trial_terms_opts": "1) Nõustun\n2) Tagasi",
+        "trial_marketing_question": "Kas võime teile aeg-ajalt saata tooteuudiseid e-postiga?",
+        "trial_marketing_opts": "1) Ei\n2) Jah",
+        "trial_code_sent": "  Saatsime 6-kohalise koodi aadressile {email}. See kehtib {minutes} minutit.",
+        "trial_code_prompt": "  Kood e-kirjast (tühi = tagasi)",
+        "trial_code_format": "  Kood on 6-kohaline.",
+        "trial_code_invalid": "  Vale kood, katseid jäänud: {left}.",
+        "trial_code_expired_question": "Kood on aegunud või katseid pole enam jäänud:",
+        "trial_code_expired_opts": "1) Saada uus kood\n2) Kasuta teist e-posti aadressi\n3) Tagasi",
+        "trial_already_used": "  Sellel e-posti aadressil on juba litsents või prooviperiood. Logige sellega portaali sisse ja kopeerige oma võti sealt: {url}",
+        "trial_throttled": "  Liiga palju päringuid. Proovige uuesti umbes {minutes} minuti pärast või hankige võti portaalist: {url}",
+        "trial_network_error": "  Litsentsiserveriga ei saa ühendust. Võtme saate hankida portaalist: {url}",
+        "trial_tls_error": "  Turvaline ühendus litsentsiserveriga ebaõnnestus (sertifikaadi kontroll). macOS-is käivitage Pythoni kaustas 'Install Certificates.command'. Portaal: {url}",
+        "trial_rejected": "  Server lükkas päringu tagasi: {msg}",
+        "trial_bad_key": "  Server saatis ootamatus vormingus võtme, seda ei salvestatud. Hankige võti portaalist: {url}",
+        "trial_ok": "  Proovivõti on valmis ({package}, kehtib kuni {date}): {masked}\n  Koopia saadeti ka e-postiga. Portaal: {url}",
+        "health_trial_used_hint": "Selles arvutis on juba olnud prooviperiood, seega uut proovivõtit siin aktiveerida ei saa. Litsentsi saate osta portaalist (logige sisse prooviperioodiks kasutatud e-posti aadressiga): {url}. Seejärel sisestage uus võti faili .env (QUORUM_LICENSE_KEY) ja käivitage paigaldaja uuesti (Uuenda).",
         "health_waiting": "Ootan QuorumAI käivitumist (http://localhost:{port}/health, kuni 3 minutit)",
         "health_failed": "QuorumAI ei vastanud 3 minuti jooksul. Orkestraatori logi viimased read:",
-        "health_license_hint": "Logi mainib litsentsi: kontrollige võtit .env-failis (QUORUM_LICENSE_KEY), seejärel käivitage paigaldaja uuesti ja valige Uuenda. Abi: https://license.quorumai.eu",
+        "health_license_hint": "Logi mainib litsentsi: kontrollige võtit .env-failis (QUORUM_LICENSE_KEY), seejärel käivitage paigaldaja uuesti ja valige Uuenda. Abi: {url}",
         "quick_voice_skipped": "Dockeril on vähe mälu ({gb} GB), seega kõnetuvastus ja ettelugemine (Whisper + Piper) jäetakse välja. Neid saab hiljem lisada valikuga Muuda.",
         "install_kind_question": "Kuidas soovite paigaldada?",
-        "install_kind_quick": "Kiirpaigaldus (soovitatav): küsib ainult litsentsivõtit, ülejäänu vaikimisi ja käivitab QuorumAI",
+        "install_kind_quick": "Kiirpaigaldus (soovitatav): küsib ainult litsentsivõtit (võtit pole? taotlege tasuta 30-päevane prooviperiood e-posti koodiga), ülejäänu vaikimisi ja käivitab QuorumAI",
         "install_kind_advanced": "Täpsem: moodulid, pordid ja võtmed ükshaaval",
         "port_shifted": "{name}: port {port} on hõivatud, kasutatakse porti {new}",
         "env_backup": "Varasem .env salvestatud: {path}",
@@ -2638,7 +3274,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker ei tööta. Käivitage Docker Desktop (macOS/Windows) või docker-teenus (Linux) ja vajutage Enter.",
         "docker_permission": "Teil pole Dockeri kasutamise õigust. Logige välja ja uuesti sisse (grupp docker) või käivitage: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker pole endiselt kättesaadav:\n{err}",
-        "headless_no_license": "HOIATUS: litsentsivõti (QUORUM_LICENSE_KEY) puudub ja küsimiseks pole terminali. Ilma selleta orkestraator ei käivitu. Käivitage paigaldaja terminalis või määrake QUORUM_LICENSE_KEY. Tasuta 30-päevane prooviperiood: https://license.quorumai.eu",
+        "headless_no_license": "HOIATUS: litsentsivõti (QUORUM_LICENSE_KEY) puudub ja küsimiseks pole terminali. Ilma selleta orkestraator ei käivitu. Käivitage paigaldaja terminalis (see saab taotleda tasuta 30-päevase prooviperioodi e-posti koodiga) või määrake QUORUM_LICENSE_KEY. Võti ja prooviperiood portaalis: {url}",
         "llm_hint": "Esimene samm GUI-s: Seaded > Pakkujad, lisage seal LLM-pakkuja (API-võti või kohalik Ollama).",
         "quick_summary": "Kiirpaigaldus kausta {dir}. Moodulid: {mods}",
         "welcome": "Tere tulemast QuorumAI installerisse!",
@@ -2731,12 +3367,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "ga": {
         "lang_name": "Gaeilge",
         "license_format_invalid": "Ní cosúil é seo le heochair cheadúnais. Tosaíonn sí le QL- agus 32 litir/digit i ngrúpaí ina dhiaidh (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Cóipeáil í ón ríomhphost ceadúnais.",
+        "license_choice_question": "Eochair cheadúnais:",
+        "license_choice_opts": "1) Tá eochair cheadúnais agam, cuirfidh mé isteach í\n2) Gan eochair? Triail saor in aisce 30 lá le cód ríomhphoist",
+        "license_prompt": "  QUORUM_LICENSE_KEY (ceadúnas agus triail: {url})",
+        "license_keep": "[coinnigh an ceann reatha]",
+        "license_required": "  Tá QUORUM_LICENSE_KEY riachtanach, ní thosóidh an t-ordóir gan í.",
+        "trial_email_prompt": "  Do sheoladh ríomhphoist (seolaimid an cód anseo; folamh = siar)",
+        "trial_email_invalid": "  Ní cosúil gur seoladh ríomhphoist é seo.",
+        "trial_terms_intro": "  Chun an triail a fháil caithfidh tú glacadh leis na Téarmaí agus Coinníollacha agus leis an bhFógra Príobháideachta:\n    Téarmaí agus Coinníollacha: {terms}\n    Fógra Príobháideachta: {privacy}",
+        "trial_terms_question": "An nglacann tú leo?",
+        "trial_terms_opts": "1) Glacaim leo\n2) Siar",
+        "trial_marketing_question": "An bhféadfaimis nuacht faoin táirge a sheoladh chugat trí ríomhphost ó am go chéile?",
+        "trial_marketing_opts": "1) Níl\n2) Tá",
+        "trial_code_sent": "  Sheolamar cód 6 dhigit chuig {email}. Tá sé bailí ar feadh {minutes} nóiméad.",
+        "trial_code_prompt": "  An cód ón ríomhphost (folamh = siar)",
+        "trial_code_format": "  Tá 6 dhigit sa chód.",
+        "trial_code_invalid": "  Cód mícheart, {left} iarracht fágtha.",
+        "trial_code_expired_question": "Tá an cód imithe in éag nó níl aon iarracht fágtha:",
+        "trial_code_expired_opts": "1) Seol cód nua\n2) Úsáid seoladh ríomhphoist eile\n3) Siar",
+        "trial_already_used": "  Tá ceadúnas nó triail ag an seoladh ríomhphoist seo cheana. Logáil isteach sa tairseach leis agus cóipeáil d'eochair as sin: {url}",
+        "trial_throttled": "  An iomarca iarratas. Bain triail eile as i gceann thart ar {minutes} nóiméad, nó faigh eochair ar an tairseach: {url}",
+        "trial_network_error": "  Ní féidir teacht ar fhreastalaí na gceadúnas. Is féidir leat eochair a fháil ar an tairseach: {url}",
+        "trial_tls_error": "  Theip ar an nasc slán le freastalaí na gceadúnas (seiceáil teastais). Ar macOS rith 'Install Certificates.command' i bhfillteán Python. Tairseach: {url}",
+        "trial_rejected": "  Dhiúltaigh an freastalaí don iarratas: {msg}",
+        "trial_bad_key": "  Sheol an freastalaí eochair i bhformáid gan choinne, níor sábháladh í. Faigh eochair ar an tairseach: {url}",
+        "trial_ok": "  Eochair trialach réidh ({package}, bailí go dtí {date}): {masked}\n  Seoladh cóip trí ríomhphost freisin. Tairseach: {url}",
+        "health_trial_used_hint": "Bhí triail ar an ríomhaire seo cheana, mar sin ní féidir an eochair trialach nua a ghníomhachtú anseo. Is féidir leat ceadúnas a cheannach ar an tairseach (logáil isteach leis an seoladh ríomhphoist a úsáideadh don triail): {url}. Ansin cuir an eochair nua in .env (QUORUM_LICENSE_KEY) agus rith an suiteálaí arís (Nuashonraigh).",
         "health_waiting": "Ag fanacht le QuorumAI a thosú (http://localhost:{port}/health, suas le 3 nóiméad)",
         "health_failed": "Níor fhreagair QuorumAI laistigh de 3 nóiméad. Na línte deireanacha de logchomhad an ordóra:",
-        "health_license_hint": "Luann an logchomhad an ceadúnas: seiceáil an eochair in .env (QUORUM_LICENSE_KEY), ansin rith an suiteálaí arís agus roghnaigh Nuashonraigh. Cabhair: https://license.quorumai.eu",
+        "health_license_hint": "Luann an logchomhad an ceadúnas: seiceáil an eochair in .env (QUORUM_LICENSE_KEY), ansin rith an suiteálaí arís agus roghnaigh Nuashonraigh. Cabhair: {url}",
         "quick_voice_skipped": "Tá beagán cuimhne ag Docker ({gb} GB), mar sin fágtar aithint cainte agus léamh os ard (Whisper + Piper) ar lár. Is féidir iad a chur leis níos déanaí le hAthraigh.",
         "install_kind_question": "Conas ar mhaith leat suiteáil?",
-        "install_kind_quick": "Suiteáil thapa (molta): ní iarrann ach an eochair cheadúnais, réamhshocruithe don chuid eile, agus tosaíonn sé QuorumAI",
+        "install_kind_quick": "Suiteáil thapa (molta): ní iarrann ach an eochair cheadúnais (gan eochair? iarr triail saor in aisce 30 lá le cód ríomhphoist), réamhshocruithe don chuid eile, agus tosaíonn sé QuorumAI",
         "install_kind_advanced": "Ardleibhéal: roghnaigh modúil, poirt agus eochracha ceann ar cheann",
         "port_shifted": "{name}: tá port {port} in úsáid, úsáidtear {new} ina ionad",
         "env_backup": "Sábháladh an .env roimhe seo i: {path}",
@@ -2749,7 +3411,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Níl Docker ag rith. Tosaigh Docker Desktop (macOS/Windows) nó an tseirbhís docker (Linux), ansin brúigh Enter.",
         "docker_permission": "Níl cead agat Docker a úsáid. Logáil amach agus isteach arís (grúpa docker), nó rith: sg docker -c 'python3 install.py'",
         "docker_still_down": "Níl Docker ar fáil fós:\n{err}",
-        "headless_no_license": "RABHADH: níl eochair cheadúnais (QUORUM_LICENSE_KEY) ann agus níl teirminéal ann chun í a iarraidh. Ní thosóidh an t-ordóir gan í. Rith an suiteálaí i dteirminéal nó socraigh QUORUM_LICENSE_KEY. Triail saor in aisce 30 lá: https://license.quorumai.eu",
+        "headless_no_license": "RABHADH: níl eochair cheadúnais (QUORUM_LICENSE_KEY) ann agus níl teirminéal ann chun í a iarraidh. Ní thosóidh an t-ordóir gan í. Rith an suiteálaí i dteirminéal (is féidir leis triail saor in aisce 30 lá a iarraidh le cód ríomhphoist) nó socraigh QUORUM_LICENSE_KEY. Eochair agus triail ar an tairseach: {url}",
         "llm_hint": "An chéad chéim sa GUI: Socruithe > Soláthraithe, cuir soláthraí LLM leis ansin (eochair API nó Ollama áitiúil).",
         "quick_summary": "Suiteáil thapa i {dir}. Modúil: {mods}",
         "welcome": "Fáilte go dtí suiteálaí QuorumAI!",
@@ -2842,12 +3504,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "mt": {
         "lang_name": "Malti",
         "license_format_invalid": "Din ma tidhirx ċavetta tal-liċenzja. Tibda b'QL- u wara jkun hemm 32 ittra/ċifra fi gruppi (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Ikkopjaha mill-email tal-liċenzja.",
+        "license_choice_question": "Ċavetta tal-liċenzja:",
+        "license_choice_opts": "1) Għandi ċavetta tal-liċenzja, se ndaħħalha\n2) M'għandekx ċavetta? Prova b'xejn ta' 30 jum b'kodiċi bl-email",
+        "license_prompt": "  QUORUM_LICENSE_KEY (liċenzja u prova: {url})",
+        "license_keep": "[żomm dik eżistenti]",
+        "license_required": "  QUORUM_LICENSE_KEY hija meħtieġa, mingħajrha l-orkestratur ma jibdiex.",
+        "trial_email_prompt": "  L-indirizz tal-email tiegħek (nibagħtu l-kodiċi hawn; vojt = lura)",
+        "trial_email_invalid": "  Dan ma jidhirx indirizz tal-email.",
+        "trial_terms_intro": "  Għall-prova trid taċċetta t-Termini u Kundizzjonijiet u l-Avviż ta' Privatezza:\n    Termini u Kundizzjonijiet: {terms}\n    Avviż ta' Privatezza: {privacy}",
+        "trial_terms_question": "Taċċettahom?",
+        "trial_terms_opts": "1) Naċċetta\n2) Lura",
+        "trial_marketing_question": "Nistgħu nibagħtulek aħbarijiet dwar il-prodott bl-email minn żmien għal żmien?",
+        "trial_marketing_opts": "1) Le\n2) Iva",
+        "trial_code_sent": "  Bgħatna kodiċi ta' 6 ċifri lil {email}. Huwa validu għal {minutes} minuta.",
+        "trial_code_prompt": "  Il-kodiċi mill-email (vojt = lura)",
+        "trial_code_format": "  Il-kodiċi għandu 6 ċifri.",
+        "trial_code_invalid": "  Kodiċi ħażin, fadal {left} tentattivi.",
+        "trial_code_expired_question": "Il-kodiċi skada jew ma fadalx tentattivi:",
+        "trial_code_expired_opts": "1) Ibgħat kodiċi ġdid\n2) Uża indirizz tal-email ieħor\n3) Lura",
+        "trial_already_used": "  Dan l-indirizz tal-email diġà għandu liċenzja jew prova. Idħol fil-portal bih u kkopja ċ-ċavetta tiegħek minn hemm: {url}",
+        "trial_throttled": "  Wisq talbiet. Erġa' pprova f'madwar {minutes} minuta, jew ikseb ċavetta fuq il-portal: {url}",
+        "trial_network_error": "  Is-server tal-liċenzji ma jistax jintlaħaq. Tista' tikseb ċavetta fuq il-portal: {url}",
+        "trial_tls_error": "  Il-konnessjoni sigura mas-server tal-liċenzji falliet (verifika taċ-ċertifikat). Fuq macOS mexxi 'Install Certificates.command' fil-folder ta' Python. Portal: {url}",
+        "trial_rejected": "  Is-server ċaħad it-talba: {msg}",
+        "trial_bad_key": "  Is-server bagħat ċavetta f'format mhux mistenni, ma ġietx issejvjata. Ikseb ċavetta fuq il-portal: {url}",
+        "trial_ok": "  Iċ-ċavetta tal-prova lesta ({package}, valida sa {date}): {masked}\n  Intbagħtet ukoll kopja bl-email. Portal: {url}",
+        "health_trial_used_hint": "Din il-magna diġà kellha prova, għalhekk iċ-ċavetta l-ġdida tal-prova ma tistax tiġi attivata hawn. Tista' tixtri liċenzja fuq il-portal (idħol bl-indirizz tal-email użat għall-prova): {url}. Imbagħad daħħal iċ-ċavetta l-ġdida f'.env (QUORUM_LICENSE_KEY) u erġa' mexxi l-installatur (Aġġorna).",
         "health_waiting": "Qed nistenna li QuorumAI jibda (http://localhost:{port}/health, sa 3 minuti)",
         "health_failed": "QuorumAI ma weġibx fi żmien 3 minuti. L-aħħar linji tal-log tal-orkestratur:",
-        "health_license_hint": "Il-log isemmi l-liċenzja: iċċekkja ċ-ċavetta f'.env (QUORUM_LICENSE_KEY), imbagħad erġa' mexxi l-installatur u agħżel Aġġorna. Għajnuna: https://license.quorumai.eu",
+        "health_license_hint": "Il-log isemmi l-liċenzja: iċċekkja ċ-ċavetta f'.env (QUORUM_LICENSE_KEY), imbagħad erġa' mexxi l-installatur u agħżel Aġġorna. Għajnuna: {url}",
         "quick_voice_skipped": "Docker għandu ftit memorja ({gb} GB), għalhekk l-għarfien tad-diskors u l-qari b'leħen għoli (Whisper + Piper) jitħallew barra. Tista' żżidhom aktar tard b'Immodifika.",
         "install_kind_question": "Kif trid tinstalla?",
-        "install_kind_quick": "Installazzjoni malajr (rakkomandata): titlob biss iċ-ċavetta tal-liċenzja, il-bqija default, u tibda QuorumAI",
+        "install_kind_quick": "Installazzjoni malajr (rakkomandata): titlob biss iċ-ċavetta tal-liċenzja (m'għandekx ċavetta? itlob prova b'xejn ta' 30 jum b'kodiċi bl-email), il-bqija default, u tibda QuorumAI",
         "install_kind_advanced": "Avvanzata: agħżel moduli, ports u ċwievet wieħed wieħed",
         "port_shifted": "{name}: il-port {port} huwa okkupat, qed jintuża {new}",
         "env_backup": "Il-.env ta' qabel ġie salvat f': {path}",
@@ -2860,7 +3548,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker mhux qed jaħdem. Ibda Docker Desktop (macOS/Windows) jew is-servizz docker (Linux), imbagħad agħfas Enter.",
         "docker_permission": "M'għandekx permess tuża Docker. Oħroġ u erġa' idħol (grupp docker), jew mexxi: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker għadu mhux aċċessibbli:\n{err}",
-        "headless_no_license": "TWISSIJA: m'hemmx ċavetta tal-liċenzja (QUORUM_LICENSE_KEY) u m'hemmx terminal biex tintalab. Mingħajrha l-orkestratur ma jibdiex. Mexxi l-installatur f'terminal jew issettja QUORUM_LICENSE_KEY. Prova b'xejn ta' 30 jum: https://license.quorumai.eu",
+        "headless_no_license": "TWISSIJA: m'hemmx ċavetta tal-liċenzja (QUORUM_LICENSE_KEY) u m'hemmx terminal biex tintalab. Mingħajrha l-orkestratur ma jibdiex. Mexxi l-installatur f'terminal (jista' jitlob prova b'xejn ta' 30 jum b'kodiċi bl-email) jew issettja QUORUM_LICENSE_KEY. Ċavetta u prova fuq il-portal: {url}",
         "llm_hint": "L-ewwel pass fil-GUI: Settings > Fornituri, żid hemm fornitur LLM (ċavetta API jew Ollama lokali).",
         "quick_summary": "Installazzjoni malajr f' {dir}. Moduli: {mods}",
         "welcome": "Merħba fl-installatur ta' QuorumAI!",
@@ -2953,12 +3641,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "no": {
         "lang_name": "Norsk",
         "license_format_invalid": "Dette ser ikke ut som en lisensnøkkel. Den begynner med QL- etterfulgt av 32 bokstaver/sifre i grupper (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Kopier den fra lisens-e-posten.",
+        "license_choice_question": "Lisensnøkkel:",
+        "license_choice_opts": "1) Jeg har en lisensnøkkel og skriver den inn\n2) Ingen nøkkel? Gratis 30-dagers prøveperiode med en e-postkode",
+        "license_prompt": "  QUORUM_LICENSE_KEY (lisens og prøveperiode: {url})",
+        "license_keep": "[behold eksisterende]",
+        "license_required": "  QUORUM_LICENSE_KEY er påkrevd, uten den starter ikke orkestratoren.",
+        "trial_email_prompt": "  E-postadressen din (vi sender koden hit; tom = tilbake)",
+        "trial_email_invalid": "  Dette ser ikke ut som en e-postadresse.",
+        "trial_terms_intro": "  Prøveperioden krever at du godtar Vilkår og betingelser og Personvernerklæringen:\n    Vilkår og betingelser: {terms}\n    Personvernerklæring: {privacy}",
+        "trial_terms_question": "Godtar du dem?",
+        "trial_terms_opts": "1) Jeg godtar\n2) Tilbake",
+        "trial_marketing_question": "Kan vi av og til sende deg produktnyheter på e-post?",
+        "trial_marketing_opts": "1) Nei\n2) Ja",
+        "trial_code_sent": "  Vi har sendt en 6-sifret kode til {email}. Den er gyldig i {minutes} minutter.",
+        "trial_code_prompt": "  Koden fra e-posten (tom = tilbake)",
+        "trial_code_format": "  Koden har 6 sifre.",
+        "trial_code_invalid": "  Feil kode, {left} forsøk igjen.",
+        "trial_code_expired_question": "Koden har utløpt, eller det er ingen forsøk igjen:",
+        "trial_code_expired_opts": "1) Send en ny kode\n2) Bruk en annen e-postadresse\n3) Tilbake",
+        "trial_already_used": "  Denne e-postadressen har allerede en lisens eller prøveperiode. Logg inn på portalen med den og kopier nøkkelen din derfra: {url}",
+        "trial_throttled": "  For mange forespørsler. Prøv igjen om omtrent {minutes} minutter, eller hent en nøkkel på portalen: {url}",
+        "trial_network_error": "  Lisensserveren kan ikke nås. Du kan få en nøkkel på portalen: {url}",
+        "trial_tls_error": "  Den sikre tilkoblingen til lisensserveren mislyktes (sertifikatkontroll). På macOS, kjør 'Install Certificates.command' i Python-mappen. Portal: {url}",
+        "trial_rejected": "  Serveren avviste forespørselen: {msg}",
+        "trial_bad_key": "  Serveren sendte en nøkkel i et uventet format, den ble ikke lagret. Hent en nøkkel på portalen: {url}",
+        "trial_ok": "  Prøvenøkkelen er klar ({package}, gyldig til {date}): {masked}\n  En kopi er også sendt på e-post. Portal: {url}",
+        "health_trial_used_hint": "Denne maskinen har allerede hatt en prøveperiode, så den nye prøvenøkkelen kan ikke aktiveres her. Du kan kjøpe en lisens på portalen (logg inn med e-postadressen du brukte til prøveperioden): {url}. Legg deretter den nye nøkkelen inn i .env (QUORUM_LICENSE_KEY) og kjør installasjonsprogrammet igjen (Oppdater).",
         "health_waiting": "Venter på at QuorumAI starter (http://localhost:{port}/health, opptil 3 minutter)",
         "health_failed": "QuorumAI svarte ikke innen 3 minutter. De siste linjene i orkestratorens logg:",
-        "health_license_hint": "Loggen nevner lisensen: sjekk nøkkelen i .env (QUORUM_LICENSE_KEY), kjør deretter installasjonsprogrammet igjen og velg Oppdater. Hjelp: https://license.quorumai.eu",
+        "health_license_hint": "Loggen nevner lisensen: sjekk nøkkelen i .env (QUORUM_LICENSE_KEY), kjør deretter installasjonsprogrammet igjen og velg Oppdater. Hjelp: {url}",
         "quick_voice_skipped": "Docker har lite minne ({gb} GB), så talegjenkjenning og opplesing (Whisper + Piper) hoppes over. Kan legges til senere via Endre.",
         "install_kind_question": "Hvordan vil du installere?",
-        "install_kind_quick": "Hurtiginstallasjon (anbefalt): spør bare om lisensnøkkelen, standardverdier for resten, og starter QuorumAI",
+        "install_kind_quick": "Hurtiginstallasjon (anbefalt): spør bare om lisensnøkkelen (ingen nøkkel? be om en gratis 30-dagers prøveperiode med en e-postkode), standardverdier for resten, og starter QuorumAI",
         "install_kind_advanced": "Avansert: velg moduler, porter og nøkler én etter én",
         "port_shifted": "{name}: port {port} er opptatt, bruker {new}",
         "env_backup": "Tidligere .env lagret i: {path}",
@@ -2971,7 +3685,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker kjører ikke. Start Docker Desktop (macOS/Windows) eller docker-tjenesten (Linux), og trykk deretter Enter.",
         "docker_permission": "Du har ikke tilgang til Docker. Logg ut og inn igjen (gruppen docker), eller kjør: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker er fortsatt ikke tilgjengelig:\n{err}",
-        "headless_no_license": "ADVARSEL: ingen lisensnøkkel (QUORUM_LICENSE_KEY) og ingen terminal å spørre i. Uten den starter ikke orkestratoren. Kjør installasjonsprogrammet i en terminal eller sett QUORUM_LICENSE_KEY. Gratis 30-dagers prøveperiode: https://license.quorumai.eu",
+        "headless_no_license": "ADVARSEL: ingen lisensnøkkel (QUORUM_LICENSE_KEY) og ingen terminal å spørre i. Uten den starter ikke orkestratoren. Kjør installasjonsprogrammet i en terminal (det kan be om en gratis 30-dagers prøveperiode med en e-postkode) eller sett QUORUM_LICENSE_KEY. Nøkkel og prøveperiode på portalen: {url}",
         "llm_hint": "Første steg i GUI-en: Innstillinger > Leverandører, legg til en LLM-leverandør der (API-nøkkel eller lokal Ollama).",
         "quick_summary": "Hurtiginstallasjon i {dir}. Moduler: {mods}",
         "welcome": "Velkommen til QuorumAI-installasjonsprogrammet!",
@@ -3064,12 +3778,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "sr": {
         "lang_name": "Српски",
         "license_format_invalid": "Ово не изгледа као лиценцни кључ. Почиње са QL-, затим 32 слова/цифре у групама (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Копирајте га из лиценцне е-поруке.",
+        "license_choice_question": "Лиценцни кључ:",
+        "license_choice_opts": "1) Имам лиценцни кључ, унећу га\n2) Немате кључ? Бесплатна 30-дневна проба са кодом путем е-поште",
+        "license_prompt": "  QUORUM_LICENSE_KEY (лиценца и проба: {url})",
+        "license_keep": "[задржи постојећи]",
+        "license_required": "  QUORUM_LICENSE_KEY је обавезан, без њега се оркестратор неће покренути.",
+        "trial_email_prompt": "  Ваша адреса е-поште (овде шаљемо код; празно = назад)",
+        "trial_email_invalid": "  Ово не изгледа као адреса е-поште.",
+        "trial_terms_intro": "  За пробу морате прихватити Услове коришћења и Обавештење о приватности:\n    Услови коришћења: {terms}\n    Обавештење о приватности: {privacy}",
+        "trial_terms_question": "Да ли их прихватате?",
+        "trial_terms_opts": "1) Прихватам\n2) Назад",
+        "trial_marketing_question": "Да ли смемо повремено да вам шаљемо новости о производу е-поштом?",
+        "trial_marketing_opts": "1) Не\n2) Да",
+        "trial_code_sent": "  Послали смо 6-цифрени код на {email}. Важи {minutes} минута.",
+        "trial_code_prompt": "  Код из е-поруке (празно = назад)",
+        "trial_code_format": "  Код има 6 цифара.",
+        "trial_code_invalid": "  Погрешан код, преостало покушаја: {left}.",
+        "trial_code_expired_question": "Код је истекао или више нема покушаја:",
+        "trial_code_expired_opts": "1) Пошаљи нови код\n2) Користи другу адресу е-поште\n3) Назад",
+        "trial_already_used": "  Ова адреса е-поште већ има лиценцу или пробу. Пријавите се њоме на портал и одатле копирајте свој кључ: {url}",
+        "trial_throttled": "  Превише захтева. Покушајте поново за отприлике {minutes} минута или набавите кључ на порталу: {url}",
+        "trial_network_error": "  Сервер за лиценце није доступан. Кључ можете набавити на порталу: {url}",
+        "trial_tls_error": "  Безбедна веза са сервером за лиценце није успела (провера сертификата). На macOS-у покрените 'Install Certificates.command' у фасцикли Python-а. Портал: {url}",
+        "trial_rejected": "  Сервер је одбио захтев: {msg}",
+        "trial_bad_key": "  Сервер је послао кључ у неочекиваном формату, није сачуван. Набавите кључ на порталу: {url}",
+        "trial_ok": "  Пробни кључ је спреман ({package}, важи до {date}): {masked}\n  Копија је послата и е-поштом. Портал: {url}",
+        "health_trial_used_hint": "На овом рачунару је већ била проба, па нови пробни кључ овде не може да се активира. Лиценцу можете купити на порталу (пријавите се адресом е-поште коришћеном за пробу): {url}. Затим упишите нови кључ у .env (QUORUM_LICENSE_KEY) и поново покрените инсталатер (Ажурирај).",
         "health_waiting": "Чекање да се QuorumAI покрене (http://localhost:{port}/health, до 3 минута)",
         "health_failed": "QuorumAI није одговорио у року од 3 минута. Последњи редови дневника оркестратора:",
-        "health_license_hint": "Дневник помиње лиценцу: проверите кључ у .env (QUORUM_LICENSE_KEY), затим поново покрените инсталатер и изаберите Ажурирај. Помоћ: https://license.quorumai.eu",
+        "health_license_hint": "Дневник помиње лиценцу: проверите кључ у .env (QUORUM_LICENSE_KEY), затим поново покрените инсталатер и изаберите Ажурирај. Помоћ: {url}",
         "quick_voice_skipped": "Docker има мало меморије ({gb} GB), па се препознавање говора и читање наглас (Whisper + Piper) изостављају. Касније се могу додати преко опције Измени.",
         "install_kind_question": "Како желите да инсталирате?",
-        "install_kind_quick": "Брза инсталација (препоручено): тражи само лиценцни кључ, остало подразумевано, и покреће QuorumAI",
+        "install_kind_quick": "Брза инсталација (препоручено): тражи само лиценцни кључ (немате кључ? затражите бесплатну 30-дневну пробу са кодом путем е-поште), остало подразумевано, и покреће QuorumAI",
         "install_kind_advanced": "Напредна: модули, портови и кључеви један по један",
         "port_shifted": "{name}: порт {port} је заузет, користи се {new}",
         "env_backup": "Претходни .env сачуван у: {path}",
@@ -3082,7 +3822,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker не ради. Покрените Docker Desktop (macOS/Windows) или сервис docker (Linux), затим притисните Enter.",
         "docker_permission": "Немате дозволу за Docker. Одјавите се и поново пријавите (група docker) или покрените: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker је и даље недоступан:\n{err}",
-        "headless_no_license": "УПОЗОРЕЊЕ: нема лиценцног кључа (QUORUM_LICENSE_KEY) ни терминала да се затражи. Без њега оркестратор се неће покренути. Покрените инсталатер у терминалу или поставите QUORUM_LICENSE_KEY. Бесплатна 30-дневна проба: https://license.quorumai.eu",
+        "headless_no_license": "УПОЗОРЕЊЕ: нема лиценцног кључа (QUORUM_LICENSE_KEY) ни терминала да се затражи. Без њега оркестратор се неће покренути. Покрените инсталатер у терминалу (може да затражи бесплатну 30-дневну пробу са кодом путем е-поште) или поставите QUORUM_LICENSE_KEY. Кључ и проба на порталу: {url}",
         "llm_hint": "Први корак у GUI-ју: Подешавања > Провајдери, додајте тамо LLM провајдера (API кључ или локални Ollama).",
         "quick_summary": "Брза инсталација у {dir}. Модули: {mods}",
         "welcome": "Добродошли у QuorumAI инсталатер!",
@@ -3175,12 +3915,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "tr": {
         "lang_name": "Türkçe",
         "license_format_invalid": "Bu bir lisans anahtarına benzemiyor. QL- ile başlar ve ardından gruplar halinde 32 harf/rakam gelir (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Lisans e-postasından kopyalayın.",
+        "license_choice_question": "Lisans anahtarı:",
+        "license_choice_opts": "1) Lisans anahtarım var, gireceğim\n2) Anahtarınız yok mu? E-posta koduyla ücretsiz 30 günlük deneme",
+        "license_prompt": "  QUORUM_LICENSE_KEY (lisans ve deneme: {url})",
+        "license_keep": "[mevcut olanı koru]",
+        "license_required": "  QUORUM_LICENSE_KEY zorunludur, o olmadan orkestratör başlamaz.",
+        "trial_email_prompt": "  E-posta adresiniz (kodu buraya göndeririz; boş = geri)",
+        "trial_email_invalid": "  Bu bir e-posta adresine benzemiyor.",
+        "trial_terms_intro": "  Deneme için Hüküm ve Koşulları ve Gizlilik Bildirimini kabul etmeniz gerekir:\n    Hüküm ve Koşullar: {terms}\n    Gizlilik Bildirimi: {privacy}",
+        "trial_terms_question": "Kabul ediyor musunuz?",
+        "trial_terms_opts": "1) Kabul ediyorum\n2) Geri",
+        "trial_marketing_question": "Size ara sıra e-postayla ürün haberleri gönderebilir miyiz?",
+        "trial_marketing_opts": "1) Hayır\n2) Evet",
+        "trial_code_sent": "  {email} adresine 6 haneli bir kod gönderdik. {minutes} dakika geçerlidir.",
+        "trial_code_prompt": "  E-postadaki kod (boş = geri)",
+        "trial_code_format": "  Kod 6 hanelidir.",
+        "trial_code_invalid": "  Yanlış kod, {left} deneme hakkı kaldı.",
+        "trial_code_expired_question": "Kodun süresi doldu veya deneme hakkı kalmadı:",
+        "trial_code_expired_opts": "1) Yeni kod gönder\n2) Başka bir e-posta adresi kullan\n3) Geri",
+        "trial_already_used": "  Bu e-posta adresinin zaten bir lisansı veya denemesi var. Bu adresle portala giriş yapın ve anahtarınızı oradan kopyalayın: {url}",
+        "trial_throttled": "  Çok fazla istek. Yaklaşık {minutes} dakika sonra tekrar deneyin veya portaldan bir anahtar alın: {url}",
+        "trial_network_error": "  Lisans sunucusuna ulaşılamıyor. Portaldan bir anahtar alabilirsiniz: {url}",
+        "trial_tls_error": "  Lisans sunucusuyla güvenli bağlantı kurulamadı (sertifika denetimi). macOS'ta Python klasöründeki 'Install Certificates.command' dosyasını çalıştırın. Portal: {url}",
+        "trial_rejected": "  Sunucu isteği reddetti: {msg}",
+        "trial_bad_key": "  Sunucu beklenmeyen biçimde bir anahtar gönderdi, kaydedilmedi. Portaldan bir anahtar alın: {url}",
+        "trial_ok": "  Deneme anahtarı hazır ({package}, {date} tarihine kadar geçerli): {masked}\n  Bir kopyası e-postayla da gönderildi. Portal: {url}",
+        "health_trial_used_hint": "Bu makinede daha önce deneme kullanıldı, bu yüzden yeni deneme anahtarı burada etkinleştirilemez. Portaldan lisans satın alabilirsiniz (deneme için kullanılan e-posta adresiyle giriş yapın): {url}. Ardından yeni anahtarı .env dosyasına (QUORUM_LICENSE_KEY) yazın ve kurulumu yeniden çalıştırın (Güncelle).",
         "health_waiting": "QuorumAI'nin başlaması bekleniyor (http://localhost:{port}/health, en fazla 3 dakika)",
         "health_failed": "QuorumAI 3 dakika içinde yanıt vermedi. Orkestratör günlüğünün son satırları:",
-        "health_license_hint": "Günlük lisanstan bahsediyor: .env içindeki anahtarı (QUORUM_LICENSE_KEY) kontrol edin, ardından kurulumu yeniden çalıştırıp Güncelle'yi seçin. Yardım: https://license.quorumai.eu",
+        "health_license_hint": "Günlük lisanstan bahsediyor: .env içindeki anahtarı (QUORUM_LICENSE_KEY) kontrol edin, ardından kurulumu yeniden çalıştırıp Güncelle'yi seçin. Yardım: {url}",
         "quick_voice_skipped": "Docker'ın belleği az ({gb} GB), bu yüzden konuşma tanıma ve sesli okuma (Whisper + Piper) kurulmuyor. Daha sonra Değiştir ile eklenebilir.",
         "install_kind_question": "Nasıl kurmak istersiniz?",
-        "install_kind_quick": "Hızlı kurulum (önerilen): yalnızca lisans anahtarını sorar, gerisini varsayılan yapar ve QuorumAI'yi başlatır",
+        "install_kind_quick": "Hızlı kurulum (önerilen): yalnızca lisans anahtarını sorar (anahtarınız yok mu? e-posta koduyla ücretsiz 30 günlük deneme isteyin), gerisini varsayılan yapar ve QuorumAI'yi başlatır",
         "install_kind_advanced": "Gelişmiş: modülleri, portları ve anahtarları tek tek seçin",
         "port_shifted": "{name}: {port} portu kullanımda, yerine {new} kullanılıyor",
         "env_backup": "Önceki .env şuraya kaydedildi: {path}",
@@ -3193,7 +3959,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker çalışmıyor. Docker Desktop'u (macOS/Windows) veya docker hizmetini (Linux) başlatın, ardından Enter'a basın.",
         "docker_permission": "Docker kullanma izniniz yok. Oturumu kapatıp yeniden açın (docker grubu) veya şunu çalıştırın: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker hâlâ erişilemiyor:\n{err}",
-        "headless_no_license": "UYARI: lisans anahtarı (QUORUM_LICENSE_KEY) yok ve sormak için terminal yok. Anahtar olmadan orkestratör başlamaz. Kurulumu bir terminalde çalıştırın veya QUORUM_LICENSE_KEY ayarlayın. Ücretsiz 30 günlük deneme: https://license.quorumai.eu",
+        "headless_no_license": "UYARI: lisans anahtarı (QUORUM_LICENSE_KEY) yok ve sormak için terminal yok. Anahtar olmadan orkestratör başlamaz. Kurulumu bir terminalde çalıştırın (e-posta koduyla ücretsiz 30 günlük deneme isteyebilir) veya QUORUM_LICENSE_KEY ayarlayın. Anahtar ve deneme portalda: {url}",
         "llm_hint": "GUI'de ilk adım: Ayarlar > Sağlayıcılar, oraya bir LLM sağlayıcısı ekleyin (API anahtarı veya yerel Ollama).",
         "quick_summary": "{dir} konumuna hızlı kurulum. Modüller: {mods}",
         "welcome": "QuorumAI kurulumuna hoş geldiniz!",
@@ -3286,12 +4052,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "ja": {
         "lang_name": "日本語",
         "license_format_invalid": "ライセンスキーの形式ではありません。QL- で始まり、続いて 32 文字の英数字がグループで並びます（QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX）。ライセンスのメールからコピーしてください。",
+        "license_choice_question": "ライセンスキー：",
+        "license_choice_opts": "1) ライセンスキーを持っているので入力する\n2) キーがない場合：メールのコードで 30 日間の無料トライアル",
+        "license_prompt": "  QUORUM_LICENSE_KEY（ライセンスとトライアル：{url}）",
+        "license_keep": "[既存のまま]",
+        "license_required": "  QUORUM_LICENSE_KEY は必須です。これがないとオーケストレーターは起動しません。",
+        "trial_email_prompt": "  メールアドレス（ここにコードを送ります。空欄 = 戻る）",
+        "trial_email_invalid": "  メールアドレスの形式ではありません。",
+        "trial_terms_intro": "  トライアルには利用規約とプライバシーに関する通知への同意が必要です：\n    利用規約：{terms}\n    プライバシーに関する通知：{privacy}",
+        "trial_terms_question": "同意しますか？",
+        "trial_terms_opts": "1) 同意する\n2) 戻る",
+        "trial_marketing_question": "製品のお知らせをときどきメールでお送りしてもよろしいですか？",
+        "trial_marketing_opts": "1) いいえ\n2) はい",
+        "trial_code_sent": "  {email} に 6 桁のコードを送信しました。有効期間は {minutes} 分です。",
+        "trial_code_prompt": "  メールに記載のコード（空欄 = 戻る）",
+        "trial_code_format": "  コードは 6 桁の数字です。",
+        "trial_code_invalid": "  コードが違います。残り {left} 回です。",
+        "trial_code_expired_question": "コードの有効期限が切れたか、試行回数が残っていません：",
+        "trial_code_expired_opts": "1) 新しいコードを送信\n2) 別のメールアドレスを使用\n3) 戻る",
+        "trial_already_used": "  このメールアドレスにはすでにライセンスまたはトライアルがあります。このアドレスでポータルにログインし、そこからキーをコピーしてください：{url}",
+        "trial_throttled": "  リクエストが多すぎます。約 {minutes} 分後にもう一度試すか、ポータルでキーを取得してください：{url}",
+        "trial_network_error": "  ライセンスサーバーに接続できません。キーはポータルで取得できます：{url}",
+        "trial_tls_error": "  ライセンスサーバーとの安全な接続に失敗しました（証明書の検証）。macOS では Python フォルダー内の 'Install Certificates.command' を実行してください。ポータル：{url}",
+        "trial_rejected": "  サーバーがリクエストを拒否しました：{msg}",
+        "trial_bad_key": "  サーバーから想定外の形式のキーが届いたため、保存しませんでした。ポータルでキーを取得してください：{url}",
+        "trial_ok": "  トライアルキーの準備ができました（{package}、有効期限 {date}）：{masked}\n  コピーをメールでも送信しました。ポータル：{url}",
+        "health_trial_used_hint": "このマシンではすでにトライアルを使用したため、新しいトライアルキーはここでは有効化できません。ライセンスはポータルで購入できます（トライアルに使用したメールアドレスでログイン）：{url}。その後、新しいキーを .env（QUORUM_LICENSE_KEY）に入力し、インストーラーを再実行してください（アップデート）。",
         "health_waiting": "QuorumAI の起動を待っています（http://localhost:{port}/health、最大 3 分）",
         "health_failed": "QuorumAI が 3 分以内に応答しませんでした。オーケストレーターのログの最終行：",
-        "health_license_hint": "ログにライセンスへの言及があります：.env のキー（QUORUM_LICENSE_KEY）を確認し、インストーラーを再実行して「アップデート」を選んでください。ヘルプ：https://license.quorumai.eu",
+        "health_license_hint": "ログにライセンスへの言及があります：.env のキー（QUORUM_LICENSE_KEY）を確認し、インストーラーを再実行して「アップデート」を選んでください。ヘルプ：{url}",
         "quick_voice_skipped": "Docker のメモリが少ないため（{gb} GB）、音声認識と読み上げ（Whisper + Piper）は省略します。後から「変更」で追加できます。",
         "install_kind_question": "インストール方法を選んでください",
-        "install_kind_quick": "クイックインストール（推奨）：ライセンスキーのみ入力、その他は既定値で設定し QuorumAI を起動",
+        "install_kind_quick": "クイックインストール（推奨）：ライセンスキーのみ入力（キーがない場合はメールのコードで 30 日間の無料トライアルを申請できます）、その他は既定値で設定し QuorumAI を起動",
         "install_kind_advanced": "詳細設定：モジュール、ポート、キーを個別に選択",
         "port_shifted": "{name}：ポート {port} は使用中のため {new} を使用します",
         "env_backup": "以前の .env の保存先：{path}",
@@ -3304,7 +4096,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker が起動していません。Docker Desktop（macOS/Windows）または docker サービス（Linux）を起動してから Enter を押してください。",
         "docker_permission": "Docker を使う権限がありません。ログアウトして再ログインする（docker グループ）か、次を実行してください：sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker にまだ接続できません：\n{err}",
-        "headless_no_license": "警告：ライセンスキー（QUORUM_LICENSE_KEY）がなく、入力するための端末もありません。キーがないとオーケストレーターは起動しません。端末でインストーラーを実行するか QUORUM_LICENSE_KEY を設定してください。30 日間の無料トライアル：https://license.quorumai.eu",
+        "headless_no_license": "警告：ライセンスキー（QUORUM_LICENSE_KEY）がなく、入力するための端末もありません。キーがないとオーケストレーターは起動しません。端末でインストーラーを実行する（メールのコードで 30 日間の無料トライアルを申請できます）か、QUORUM_LICENSE_KEY を設定してください。キーとトライアルはポータルで：{url}",
         "llm_hint": "GUI での最初の手順：設定 > プロバイダーで LLM プロバイダーを追加してください（API キーまたはローカル Ollama）。",
         "quick_summary": "{dir} にクイックインストール。モジュール：{mods}",
         "welcome": "QuorumAI インストーラーへようこそ！",
@@ -3397,12 +4189,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "zh": {
         "lang_name": "中文",
         "license_format_invalid": "这看起来不像许可证密钥。它以 QL- 开头，后面是分组的 32 个字母/数字（QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX）。请从许可证邮件中复制。",
+        "license_choice_question": "许可证密钥：",
+        "license_choice_opts": "1) 我有许可证密钥，现在输入\n2) 没有密钥？通过邮件验证码获取 30 天免费试用",
+        "license_prompt": "  QUORUM_LICENSE_KEY（许可证和试用：{url}）",
+        "license_keep": "[保留现有]",
+        "license_required": "  QUORUM_LICENSE_KEY 为必填项，没有它编排器无法启动。",
+        "trial_email_prompt": "  您的电子邮件地址（验证码将发送到这里；留空 = 返回）",
+        "trial_email_invalid": "  这看起来不像电子邮件地址。",
+        "trial_terms_intro": "  试用需要接受条款和条件及隐私声明：\n    条款和条件：{terms}\n    隐私声明：{privacy}",
+        "trial_terms_question": "您是否接受？",
+        "trial_terms_opts": "1) 接受\n2) 返回",
+        "trial_marketing_question": "我们可以偶尔通过电子邮件向您发送产品动态吗？",
+        "trial_marketing_opts": "1) 否\n2) 是",
+        "trial_code_sent": "  我们已向 {email} 发送了 6 位验证码，{minutes} 分钟内有效。",
+        "trial_code_prompt": "  邮件中的验证码（留空 = 返回）",
+        "trial_code_format": "  验证码为 6 位数字。",
+        "trial_code_invalid": "  验证码错误，还剩 {left} 次尝试。",
+        "trial_code_expired_question": "验证码已过期或尝试次数已用完：",
+        "trial_code_expired_opts": "1) 发送新验证码\n2) 使用其他电子邮件地址\n3) 返回",
+        "trial_already_used": "  此电子邮件地址已有许可证或试用。请用它登录门户并从那里复制您的密钥：{url}",
+        "trial_throttled": "  请求过多。请约 {minutes} 分钟后重试，或在门户获取密钥：{url}",
+        "trial_network_error": "  无法连接许可证服务器。您可以在门户获取密钥：{url}",
+        "trial_tls_error": "  与许可证服务器的安全连接失败（证书校验）。在 macOS 上请运行 Python 文件夹中的 'Install Certificates.command'。门户：{url}",
+        "trial_rejected": "  服务器拒绝了请求：{msg}",
+        "trial_bad_key": "  服务器发送的密钥格式异常，未保存。请在门户获取密钥：{url}",
+        "trial_ok": "  试用密钥已就绪（{package}，有效期至 {date}）：{masked}\n  副本也已通过电子邮件发送。门户：{url}",
+        "health_trial_used_hint": "此机器已使用过试用，因此新的试用密钥无法在此激活。您可以在门户购买许可证（使用试用时的电子邮件地址登录）：{url}。然后将新密钥填入 .env（QUORUM_LICENSE_KEY），并重新运行安装程序（更新）。",
         "health_waiting": "正在等待 QuorumAI 启动（http://localhost:{port}/health，最多 3 分钟）",
         "health_failed": "QuorumAI 在 3 分钟内没有响应。编排器日志的最后几行：",
-        "health_license_hint": "日志提到了许可证：请检查 .env 中的密钥（QUORUM_LICENSE_KEY），然后重新运行安装程序并选择“更新”。帮助：https://license.quorumai.eu",
+        "health_license_hint": "日志提到了许可证：请检查 .env 中的密钥（QUORUM_LICENSE_KEY），然后重新运行安装程序并选择“更新”。帮助：{url}",
         "quick_voice_skipped": "Docker 内存较少（{gb} GB），因此省略语音识别和朗读（Whisper + Piper）。之后可通过“修改”添加。",
         "install_kind_question": "您想如何安装？",
-        "install_kind_quick": "快速安装（推荐）：只需输入许可证密钥，其余使用默认值，并启动 QuorumAI",
+        "install_kind_quick": "快速安装（推荐）：只需输入许可证密钥（没有密钥？可通过邮件验证码申请 30 天免费试用），其余使用默认值，并启动 QuorumAI",
         "install_kind_advanced": "高级：逐一选择模块、端口和密钥",
         "port_shifted": "{name}：端口 {port} 已被占用，改用 {new}",
         "env_backup": "旧的 .env 已保存到：{path}",
@@ -3415,7 +4233,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker 未运行。请启动 Docker Desktop（macOS/Windows）或 docker 服务（Linux），然后按 Enter。",
         "docker_permission": "您没有使用 Docker 的权限。请注销后重新登录（docker 组），或运行：sg docker -c 'python3 install.py'",
         "docker_still_down": "仍无法连接 Docker：\n{err}",
-        "headless_no_license": "警告：没有许可证密钥（QUORUM_LICENSE_KEY），也没有终端可供输入。没有它编排器无法启动。请在终端中运行安装程序或设置 QUORUM_LICENSE_KEY。30 天免费试用：https://license.quorumai.eu",
+        "headless_no_license": "警告：没有许可证密钥（QUORUM_LICENSE_KEY），也没有终端可供输入。没有它编排器无法启动。请在终端中运行安装程序（它可以通过邮件验证码申请 30 天免费试用）或设置 QUORUM_LICENSE_KEY。在门户获取密钥和试用：{url}",
         "llm_hint": "GUI 中的第一步：设置 > 提供商，在此添加 LLM 提供商（API 密钥或本地 Ollama）。",
         "quick_summary": "快速安装到 {dir}。模块：{mods}",
         "welcome": "欢迎使用 QuorumAI 安装程序！",
@@ -3508,12 +4326,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "ko": {
         "lang_name": "한국어",
         "license_format_invalid": "라이선스 키 형식이 아닙니다. QL-로 시작하고 그 뒤에 32자의 영문/숫자가 그룹으로 이어집니다(QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). 라이선스 이메일에서 복사하세요.",
+        "license_choice_question": "라이선스 키:",
+        "license_choice_opts": "1) 라이선스 키가 있어 입력하겠습니다\n2) 키가 없나요? 이메일 코드로 30일 무료 체험",
+        "license_prompt": "  QUORUM_LICENSE_KEY (라이선스 및 체험: {url})",
+        "license_keep": "[기존 값 유지]",
+        "license_required": "  QUORUM_LICENSE_KEY는 필수이며, 없으면 오케스트레이터가 시작되지 않습니다.",
+        "trial_email_prompt": "  이메일 주소 (코드를 이곳으로 보냅니다; 빈칸 = 뒤로)",
+        "trial_email_invalid": "  이메일 주소 형식이 아닙니다.",
+        "trial_terms_intro": "  체험을 이용하려면 이용약관과 개인정보 처리방침에 동의해야 합니다:\n    이용약관: {terms}\n    개인정보 처리방침: {privacy}",
+        "trial_terms_question": "동의하시나요?",
+        "trial_terms_opts": "1) 동의합니다\n2) 뒤로",
+        "trial_marketing_question": "가끔 제품 소식을 이메일로 보내 드려도 될까요?",
+        "trial_marketing_opts": "1) 아니오\n2) 예",
+        "trial_code_sent": "  {email}(으)로 6자리 코드를 보냈습니다. {minutes}분 동안 유효합니다.",
+        "trial_code_prompt": "  이메일로 받은 코드 (빈칸 = 뒤로)",
+        "trial_code_format": "  코드는 6자리 숫자입니다.",
+        "trial_code_invalid": "  잘못된 코드입니다. 남은 시도: {left}회.",
+        "trial_code_expired_question": "코드가 만료되었거나 남은 시도가 없습니다:",
+        "trial_code_expired_opts": "1) 새 코드 보내기\n2) 다른 이메일 주소 사용\n3) 뒤로",
+        "trial_already_used": "  이 이메일 주소에는 이미 라이선스 또는 체험이 있습니다. 이 주소로 포털에 로그인해 키를 복사하세요: {url}",
+        "trial_throttled": "  요청이 너무 많습니다. 약 {minutes}분 후에 다시 시도하거나 포털에서 키를 받으세요: {url}",
+        "trial_network_error": "  라이선스 서버에 연결할 수 없습니다. 포털에서 키를 받을 수 있습니다: {url}",
+        "trial_tls_error": "  라이선스 서버와의 보안 연결에 실패했습니다(인증서 확인). macOS에서는 Python 폴더의 'Install Certificates.command'를 실행하세요. 포털: {url}",
+        "trial_rejected": "  서버가 요청을 거부했습니다: {msg}",
+        "trial_bad_key": "  서버가 예상치 못한 형식의 키를 보내 저장하지 않았습니다. 포털에서 키를 받으세요: {url}",
+        "trial_ok": "  체험 키가 준비되었습니다({package}, {date}까지 유효): {masked}\n  사본을 이메일로도 보냈습니다. 포털: {url}",
+        "health_trial_used_hint": "이 컴퓨터에서는 이미 체험을 사용했으므로 새 체험 키를 여기서 활성화할 수 없습니다. 포털에서 라이선스를 구매할 수 있습니다(체험에 사용한 이메일 주소로 로그인): {url}. 그런 다음 새 키를 .env(QUORUM_LICENSE_KEY)에 넣고 설치 프로그램을 다시 실행하세요('업데이트').",
         "health_waiting": "QuorumAI 시작을 기다리는 중(http://localhost:{port}/health, 최대 3분)",
         "health_failed": "QuorumAI가 3분 안에 응답하지 않았습니다. 오케스트레이터 로그의 마지막 줄:",
-        "health_license_hint": "로그에 라이선스가 언급되어 있습니다: .env의 키(QUORUM_LICENSE_KEY)를 확인한 뒤 설치 프로그램을 다시 실행하고 '업데이트'를 선택하세요. 도움말: https://license.quorumai.eu",
+        "health_license_hint": "로그에 라이선스가 언급되어 있습니다: .env의 키(QUORUM_LICENSE_KEY)를 확인한 뒤 설치 프로그램을 다시 실행하고 '업데이트'를 선택하세요. 도움말: {url}",
         "quick_voice_skipped": "Docker 메모리가 적어({gb} GB) 음성 인식과 읽어 주기(Whisper + Piper)는 제외합니다. 나중에 '변경'으로 추가할 수 있습니다.",
         "install_kind_question": "어떻게 설치하시겠습니까?",
-        "install_kind_quick": "빠른 설치(권장): 라이선스 키만 묻고 나머지는 기본값으로 설정한 뒤 QuorumAI를 시작합니다",
+        "install_kind_quick": "빠른 설치(권장): 라이선스 키만 묻고(키가 없나요? 이메일 코드로 30일 무료 체험을 신청하세요) 나머지는 기본값으로 설정한 뒤 QuorumAI를 시작합니다",
         "install_kind_advanced": "고급: 모듈, 포트, 키를 하나씩 선택",
         "port_shifted": "{name}: 포트 {port}이(가) 사용 중이어서 {new}을(를) 사용합니다",
         "env_backup": "이전 .env 저장 위치: {path}",
@@ -3526,7 +4370,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker가 실행 중이 아닙니다. Docker Desktop(macOS/Windows) 또는 docker 서비스(Linux)를 시작한 뒤 Enter를 누르세요.",
         "docker_permission": "Docker를 사용할 권한이 없습니다. 로그아웃 후 다시 로그인하거나(docker 그룹) 다음을 실행하세요: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker에 여전히 연결할 수 없습니다:\n{err}",
-        "headless_no_license": "경고: 라이선스 키(QUORUM_LICENSE_KEY)가 없고 입력받을 터미널도 없습니다. 키가 없으면 오케스트레이터가 시작되지 않습니다. 터미널에서 설치 프로그램을 실행하거나 QUORUM_LICENSE_KEY를 설정하세요. 30일 무료 체험: https://license.quorumai.eu",
+        "headless_no_license": "경고: 라이선스 키(QUORUM_LICENSE_KEY)가 없고 입력받을 터미널도 없습니다. 키가 없으면 오케스트레이터가 시작되지 않습니다. 터미널에서 설치 프로그램을 실행하거나(이메일 코드로 30일 무료 체험을 신청할 수 있습니다) QUORUM_LICENSE_KEY를 설정하세요. 키와 체험은 포털에서: {url}",
         "llm_hint": "GUI의 첫 단계: 설정 > 제공자에서 LLM 제공자를 추가하세요(API 키 또는 로컬 Ollama).",
         "quick_summary": "{dir}에 빠른 설치. 모듈: {mods}",
         "welcome": "QuorumAI 설치 프로그램에 오신 것을 환영합니다!",
@@ -3619,12 +4463,38 @@ LANGS: Dict[str, Dict[str, str]] = {
     "sw": {
         "lang_name": "Kiswahili",
         "license_format_invalid": "Hii haionekani kama ufunguo wa leseni. Huanza na QL- kisha herufi/tarakimu 32 katika vikundi (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Inakili kutoka kwenye barua pepe ya leseni.",
+        "license_choice_question": "Ufunguo wa leseni:",
+        "license_choice_opts": "1) Nina ufunguo wa leseni, nitauingiza\n2) Huna ufunguo? Jaribio la bure la siku 30 kwa msimbo wa barua pepe",
+        "license_prompt": "  QUORUM_LICENSE_KEY (leseni na jaribio: {url})",
+        "license_keep": "[baki na uliopo]",
+        "license_required": "  QUORUM_LICENSE_KEY inahitajika, bila huo orchestrator haitaanza.",
+        "trial_email_prompt": "  Anwani yako ya barua pepe (tutatuma msimbo hapa; tupu = rudi)",
+        "trial_email_invalid": "  Hii haionekani kama anwani ya barua pepe.",
+        "trial_terms_intro": "  Jaribio linahitaji ukubali Sheria na Masharti na Ilani ya Faragha:\n    Sheria na Masharti: {terms}\n    Ilani ya Faragha: {privacy}",
+        "trial_terms_question": "Je, unayakubali?",
+        "trial_terms_opts": "1) Nakubali\n2) Rudi",
+        "trial_marketing_question": "Je, tunaweza kukutumia habari za bidhaa kwa barua pepe mara kwa mara?",
+        "trial_marketing_opts": "1) Hapana\n2) Ndiyo",
+        "trial_code_sent": "  Tumetuma msimbo wa tarakimu 6 kwa {email}. Ni halali kwa dakika {minutes}.",
+        "trial_code_prompt": "  Msimbo kutoka kwenye barua pepe (tupu = rudi)",
+        "trial_code_format": "  Msimbo una tarakimu 6.",
+        "trial_code_invalid": "  Msimbo si sahihi, yamebaki majaribio {left}.",
+        "trial_code_expired_question": "Msimbo umeisha muda au hakuna majaribio yaliyobaki:",
+        "trial_code_expired_opts": "1) Tuma msimbo mpya\n2) Tumia anwani nyingine ya barua pepe\n3) Rudi",
+        "trial_already_used": "  Anwani hii ya barua pepe tayari ina leseni au jaribio. Ingia kwenye tovuti ya leseni kwa anwani hiyo na unakili ufunguo wako kutoka hapo: {url}",
+        "trial_throttled": "  Maombi mengi mno. Jaribu tena baada ya takriban dakika {minutes}, au pata ufunguo kwenye tovuti ya leseni: {url}",
+        "trial_network_error": "  Seva ya leseni haifikiki. Unaweza kupata ufunguo kwenye tovuti ya leseni: {url}",
+        "trial_tls_error": "  Muunganisho salama na seva ya leseni umeshindwa (ukaguzi wa cheti). Kwenye macOS endesha 'Install Certificates.command' katika folda ya Python. Tovuti ya leseni: {url}",
+        "trial_rejected": "  Seva imekataa ombi: {msg}",
+        "trial_bad_key": "  Seva ilituma ufunguo wa muundo usiotarajiwa, haukuhifadhiwa. Pata ufunguo kwenye tovuti ya leseni: {url}",
+        "trial_ok": "  Ufunguo wa jaribio uko tayari ({package}, halali hadi {date}): {masked}\n  Nakala pia imetumwa kwa barua pepe. Tovuti ya leseni: {url}",
+        "health_trial_used_hint": "Mashine hii tayari ilikuwa na jaribio, kwa hiyo ufunguo mpya wa jaribio hauwezi kuamilishwa hapa. Unaweza kununua leseni kwenye tovuti ya leseni (ingia kwa anwani ya barua pepe uliyotumia kwa jaribio): {url}. Kisha weka ufunguo mpya kwenye .env (QUORUM_LICENSE_KEY) na uendeshe kisakinishi tena (Sasisha).",
         "health_waiting": "Inasubiri QuorumAI ianze (http://localhost:{port}/health, hadi dakika 3)",
         "health_failed": "QuorumAI haikujibu ndani ya dakika 3. Mistari ya mwisho ya kumbukumbu ya orchestrator:",
-        "health_license_hint": "Kumbukumbu inataja leseni: kagua ufunguo kwenye .env (QUORUM_LICENSE_KEY), kisha endesha kisakinishi tena na uchague Sasisha. Msaada: https://license.quorumai.eu",
+        "health_license_hint": "Kumbukumbu inataja leseni: kagua ufunguo kwenye .env (QUORUM_LICENSE_KEY), kisha endesha kisakinishi tena na uchague Sasisha. Msaada: {url}",
         "quick_voice_skipped": "Docker ina kumbukumbu kidogo ({gb} GB), kwa hiyo utambuzi wa sauti na kusoma kwa sauti (Whisper + Piper) vimeachwa. Unaweza kuviongeza baadaye kwa Badilisha.",
         "install_kind_question": "Ungependa kusakinisha vipi?",
-        "install_kind_quick": "Usakinishaji wa haraka (unapendekezwa): unauliza tu ufunguo wa leseni, mengine ni chaguo-msingi, na unaanzisha QuorumAI",
+        "install_kind_quick": "Usakinishaji wa haraka (unapendekezwa): unauliza tu ufunguo wa leseni (huna ufunguo? omba jaribio la bure la siku 30 kwa msimbo wa barua pepe), mengine ni chaguo-msingi, na unaanzisha QuorumAI",
         "install_kind_advanced": "Wa hali ya juu: chagua moduli, bandari na funguo moja baada ya nyingine",
         "port_shifted": "{name}: bandari {port} inatumika, inatumika {new} badala yake",
         "env_backup": ".env ya awali imehifadhiwa katika: {path}",
@@ -3637,7 +4507,7 @@ LANGS: Dict[str, Dict[str, str]] = {
         "docker_daemon_down": "Docker haifanyi kazi. Anzisha Docker Desktop (macOS/Windows) au huduma ya docker (Linux), kisha bonyeza Enter.",
         "docker_permission": "Huna ruhusa ya kutumia Docker. Toka na uingie tena (kikundi docker), au endesha: sg docker -c 'python3 install.py'",
         "docker_still_down": "Docker bado haipatikani:\n{err}",
-        "headless_no_license": "ONYO: hakuna ufunguo wa leseni (QUORUM_LICENSE_KEY) wala terminal ya kuuuliza. Bila huo orchestrator haitaanza. Endesha kisakinishi kwenye terminal au weka QUORUM_LICENSE_KEY. Jaribio la bure la siku 30: https://license.quorumai.eu",
+        "headless_no_license": "ONYO: hakuna ufunguo wa leseni (QUORUM_LICENSE_KEY) wala terminal ya kuuuliza. Bila huo orchestrator haitaanza. Endesha kisakinishi kwenye terminal (kinaweza kuomba jaribio la bure la siku 30 kwa msimbo wa barua pepe) au weka QUORUM_LICENSE_KEY. Ufunguo na jaribio kwenye tovuti ya leseni: {url}",
         "llm_hint": "Hatua ya kwanza kwenye GUI: Mipangilio > Watoa huduma, ongeza mtoa huduma wa LLM hapo (ufunguo wa API au Ollama ya ndani).",
         "quick_summary": "Usakinishaji wa haraka kwenye {dir}. Moduli: {mods}",
         "welcome": "Karibu kwenye kisaidizi cha usakinishaji wa QuorumAI!",
@@ -5994,28 +6864,45 @@ def _ask_openai_compat(s: Dict[str, str], existing_env: Dict[str, str]) -> str:
         return existing_key or _gen_token()
     return ""
 
-def _ask_license_key(s: Dict[str, str], existing_env: Dict[str, str]) -> str:
+def _ask_license_key(s: Dict[str, str], existing_env: Dict[str, str],
+                     install_dir: Optional[Path] = None) -> str:
     """Ask for the mandatory QUORUM_LICENSE_KEY (Phase 75).
 
     The orchestrator refuses to start without it, so an empty value is not
-    accepted, the prompt loops until a key is given. Free 30-day trial:
-    https://license.quorumai.eu. On non-TTY keeps the existing value.
+    accepted. Without an existing key the user can request a free 30-day trial
+    with an e-mail code right here (phase 102). Precedence of a preset key:
+    QUORUM_LICENSE_KEY env, the existing .env, the --trial-confirm key file.
+    On non-TTY keeps the preset value.
     """
     existing = _env_default("QUORUM_LICENSE_KEY", existing_env.get("QUORUM_LICENSE_KEY", ""))
+    if not existing:
+        existing = _read_key_file(install_dir)
     if not _FANCY_MENU:
         existing = _normalize_license(existing)
         if existing and not _license_format_ok(existing):
             print("  " + t(s, "license_format_invalid"))
         return existing
+    prompt = t(s, "license_prompt", url=LICENSE_PORTAL_URL)
+    choose = not existing
     while True:
-        prompt = "  QUORUM_LICENSE_KEY (free 30-day trial: https://license.quorumai.eu)"
+        if choose:
+            choose = False
+            print()
+            if _menu_choice(s, "license_choice_question", "license_choice_opts") == 1:
+                key = _trial_flow(s)
+                if key:
+                    return key
+                if key == "":
+                    choose = True
+                    continue
         if existing:
-            raw = ask(prompt + " [keep existing]", "").strip()
+            raw = ask(prompt + " " + t(s, "license_keep"), "").strip()
             value = _normalize_license(raw) if raw else existing
         else:
             value = _normalize_license(ask(prompt, ""))
         if not value:
-            print("  QUORUM_LICENSE_KEY is required, the orchestrator will not start without it.")
+            print(t(s, "license_required"))
+            choose = True
             continue
         if value != existing and not _license_format_ok(value):
             # a typo here only surfaced as a crash-looping orchestrator after start
@@ -6040,6 +6927,326 @@ def _normalize_license(raw: str) -> str:
 
 def _license_format_ok(value: str) -> bool:
     return bool(_LICENSE_RE.match(value))
+
+
+# ── Trial key from the installer (phase 102, server side: QuorumLicense 29) ──
+
+# Must match orchestrator/license.py _SERVER_URLS[0]; test_102 checks it.
+LICENSE_SERVER_URL = "https://license.quorumai.eu"
+LICENSE_PORTAL_URL = LICENSE_SERVER_URL + "/portal"
+TERMS_URL = "https://quorumai.eu/aszf"
+PRIVACY_URL = "https://quorumai.eu/adatkezeles"
+# --trial-confirm stores the key here when the install has no .env yet; the next
+# install run reads it (after QUORUM_LICENSE_KEY and an existing .env) and deletes it.
+LICENSE_KEY_FILE = ".quorum_license_key"
+# Cloudflare blocks the default Python-urllib User-Agent with 403 (error 1010).
+_TRIAL_UA = "QuorumAI-installer/1.0"
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_AGENT_SLUG_RE = re.compile(r"[a-z0-9-]{1,32}")
+
+
+def _trial_server() -> str:
+    """The fixed license server. QUORUM_TRIAL_SERVER is accepted only for a
+    loopback test server: any other address would receive the e-mail and code."""
+    url = os.environ.get("QUORUM_TRIAL_SERVER", "")
+    if url.startswith(("http://127.0.0.1:", "http://localhost:")):
+        return url.rstrip("/")
+    return LICENSE_SERVER_URL
+
+
+def _trial_post(path: str, payload: Dict[str, object]) -> Tuple[int, Dict[str, object]]:
+    """POST JSON to the license server. (status, body); 0 = network error or a
+    non-JSON answer, -1 = TLS certificate error. No retry: repeating a request
+    would send a new code and invalidate the previous one."""
+    import http.client
+    import socket
+    import ssl
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request(
+        _trial_server() + path, data=json.dumps(payload).encode("utf-8"), method="POST",
+        headers={"Content-Type": "application/json", "Accept": "application/json",
+                 "User-Agent": _TRIAL_UA},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15, context=ssl.create_default_context()) as resp:
+            status, raw, headers = resp.status, resp.read(65536), resp.headers
+    except urllib.error.HTTPError as exc:
+        status, headers = exc.code, exc.headers
+        try:
+            raw = exc.read(65536)
+        except Exception:  # noqa: BLE001
+            raw = b""
+    except urllib.error.URLError as exc:
+        return (-1 if isinstance(exc.reason, ssl.SSLCertVerificationError) else 0), {}
+    except ssl.SSLCertVerificationError:
+        return -1, {}
+    except (socket.timeout, OSError, ValueError, http.client.HTTPException):
+        return 0, {}
+    try:
+        body = json.loads(raw.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return 0, {}
+    if not isinstance(body, dict):
+        return 0, {}
+    if status == 429:
+        retry = str((headers.get("Retry-After") if headers else "") or "").strip()
+        body["_retry_after"] = int(retry) if retry.isdigit() else 600
+    return status, body
+
+
+def _mask_key(key: str) -> str:
+    return key[:11] + "…" + key[-4:] if len(key) > 15 else "***"
+
+
+def _agent_slug(raw: Optional[str]) -> str:
+    """Which coding agent runs the command-line trial (statistics only).
+
+    Not a closed list: tools change faster than installer releases. The value
+    must already look like a short slug; anything else (an e-mail address, free
+    text) becomes 'other', so personal data never reaches the server."""
+    if raw is None:
+        return "claude-code" if os.environ.get("CLAUDECODE") == "1" else "other"
+    value = re.sub(r"[\s_]+", "-", raw.strip().lower()).strip("-")
+    return value if _AGENT_SLUG_RE.fullmatch(value) else "other"
+
+
+def _first_error(body: Dict[str, object]) -> str:
+    errors = body.get("errors")
+    if isinstance(errors, dict):
+        for msgs in errors.values():
+            if isinstance(msgs, list) and msgs:
+                return str(msgs[0])[:300]
+    return str(body.get("message") or "")[:300]
+
+
+def _menu_choice(s: Dict[str, str], question: str, opts_key: str, default: int = 0) -> int:
+    opts = [re.sub(r"^\d+\)\s*", "", o) for o in t(s, opts_key).split("\n")]
+    return run_menu(t(s, question), opts, default)
+
+
+def _trial_error_text(s: Dict[str, str], status: int, body: Dict[str, object]) -> str:
+    if status == 409:
+        return t(s, "trial_already_used", url=LICENSE_PORTAL_URL)
+    if status == 429:
+        minutes = max(1, -(-int(body.get("_retry_after", 600)) // 60))
+        return t(s, "trial_throttled", minutes=str(minutes), url=LICENSE_PORTAL_URL)
+    if status == -1:
+        return t(s, "trial_tls_error", url=LICENSE_PORTAL_URL)
+    return t(s, "trial_network_error", url=LICENSE_PORTAL_URL)
+
+
+def _trial_flow(s: Dict[str, str]) -> Optional[str]:
+    """Interactive trial: e-mail, consent, 6-digit code. Returns the key,
+    "" when the user goes back (license choice menu again), or None after a
+    server or network error (straight to the key prompt with the portal link)."""
+    email, accepted, marketing = "", False, False
+    while True:
+        if not email:
+            email = ask(t(s, "trial_email_prompt"), "").strip()
+            if not email:
+                return ""
+            if len(email) > 200 or not _EMAIL_RE.match(email):
+                print(t(s, "trial_email_invalid"))
+                email = ""
+                continue
+        if not accepted:
+            # the links are shown before the question and before any request
+            print(t(s, "trial_terms_intro", terms=TERMS_URL, privacy=PRIVACY_URL))
+            if _menu_choice(s, "trial_terms_question", "trial_terms_opts") != 0:
+                return ""
+            accepted = True
+            marketing = _menu_choice(s, "trial_marketing_question", "trial_marketing_opts") == 1
+        payload: Dict[str, object] = {"email": email, "accept_terms": True,
+                                      "marketing_opt_in": marketing, "source": "installer"}
+        if _lang_code(s):
+            payload["locale"] = _lang_code(s)
+        status, body = _trial_post("/api/trial/request", payload)
+        if status == 422:
+            print(t(s, "trial_rejected", msg=_first_error(body)))
+            email = ""
+            continue
+        if status != 202:
+            print(_trial_error_text(s, status, body))
+            return "" if status == 429 else None
+        minutes = max(1, int(body.get("expires_in", 600)) // 60)
+        print(t(s, "trial_code_sent", email=email, minutes=str(minutes)))
+        outcome, key = _trial_code_loop(s, email)
+        if outcome == "key":
+            return key
+        if outcome == "new_code":
+            continue
+        if outcome == "new_email":
+            email = ""
+            continue
+        return "" if outcome == "back" else None
+
+
+def _trial_code_loop(s: Dict[str, str], email: str) -> Tuple[str, str]:
+    """('key', key) | ('new_code'|'new_email'|'back'|'error', '')."""
+    while True:
+        code = re.sub(r"[\s-]", "", ask(t(s, "trial_code_prompt"), ""))
+        if not code:
+            return "back", ""
+        if not re.fullmatch(r"\d{6}", code):
+            print(t(s, "trial_code_format"))
+            continue
+        status, body = _trial_post("/api/trial/confirm", {"email": email, "code": code})
+        if status == 200:
+            key = _normalize_license(str(body.get("key") or ""))
+            if not _license_format_ok(key):
+                print(t(s, "trial_bad_key", url=LICENSE_PORTAL_URL))
+                return "error", ""
+            print(t(s, "trial_ok", package=str(body.get("package") or "").capitalize(),
+                    date=str(body.get("expires_at") or "")[:10], masked=_mask_key(key),
+                    url=LICENSE_PORTAL_URL))
+            return "key", key
+        if status == 422 and body.get("error") == "invalid_code":
+            left = int(body.get("attempts_left") or 0)
+            if left > 0:
+                print(t(s, "trial_code_invalid", left=str(left)))
+                continue
+        elif status == 422:
+            print(t(s, "trial_rejected", msg=_first_error(body)))
+            continue
+        elif status != 410:
+            print(_trial_error_text(s, status, body))
+            return "error", ""
+        # 410, or no attempts left on this code
+        idx = _menu_choice(s, "trial_code_expired_question", "trial_code_expired_opts")
+        return ("new_code", "new_email", "back")[idx], ""
+
+
+def _read_key_file(install_dir: Optional[Path]) -> str:
+    if install_dir is None:
+        return ""
+    try:
+        value = _normalize_license((install_dir / LICENSE_KEY_FILE).read_text(encoding="utf-8"))
+    except OSError:
+        return ""
+    return value if _license_format_ok(value) else ""
+
+
+def _drop_key_file(install_dir: Path) -> None:
+    """The key is in .env now; the separate copy is no longer needed."""
+    try:
+        (install_dir / LICENSE_KEY_FILE).unlink()
+    except OSError:
+        pass
+
+
+def _store_trial_key(install_dir: Path, key: str) -> Path:
+    """Existing install: replace the QUORUM_LICENSE_KEY line of .env in place,
+    every other byte unchanged. New install: write the key file (0600)."""
+    env_path = install_dir / ".env"
+    if env_path.is_file():
+        data = env_path.read_bytes()
+        line = b"QUORUM_LICENSE_KEY=" + key.encode("ascii")
+        new, n = re.subn(rb"^QUORUM_LICENSE_KEY=[^\r\n]*", lambda _m: line, data, count=1, flags=re.M)
+        if not n:
+            nl = b"\r\n" if b"\r\n" in data else b"\n"
+            new = data + (b"" if not data or data.endswith(b"\n") else nl) + line + nl
+        with env_path.open("r+b") as fh:
+            fh.write(new)
+            fh.truncate()
+        return env_path
+    install_dir.mkdir(parents=True, exist_ok=True)
+    path = install_dir / LICENSE_KEY_FILE
+    fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(key + "\n")
+    try:
+        os.chmod(str(path), 0o600)
+    except OSError:
+        pass
+    return path
+
+
+def _cli_opt(argv: List[str], name: str) -> Optional[str]:
+    if name in argv:
+        i = argv.index(name)
+        return argv[i + 1] if i + 1 < len(argv) else ""
+    prefix = name + "="
+    return next((a[len(prefix):] for a in argv if a.startswith(prefix)), None)
+
+
+def _cli_error(status: int, body: Dict[str, object]) -> Tuple[Dict[str, object], int]:
+    if status == 422 and body.get("error") == "invalid_code":
+        return {"status": "error", "error": "invalid_code",
+                "attempts_left": int(body.get("attempts_left") or 0)}, 1
+    if status == 422:
+        return {"status": "error", "error": "validation", "message": _first_error(body)}, 1
+    if status == 410:
+        return {"status": "error", "error": "code_expired"}, 2
+    if status == 409:
+        return {"status": "error", "error": "trial_already_used", "portal_url": LICENSE_PORTAL_URL}, 3
+    if status == 429:
+        return {"status": "error", "error": "throttled", "retry_after_s": int(body.get("_retry_after", 600))}, 4
+    out: Dict[str, object] = {"status": "error", "error": "network", "portal_url": LICENSE_PORTAL_URL}
+    if status == -1:
+        out["detail"] = "tls_certificate"
+    return out, 5
+
+
+def trial_cli(argv: List[str]) -> int:
+    """--trial-request / --trial-confirm for coding agents (phase 102b skill).
+
+    One JSON line on stdout and an exit code (see plan/102.md). The full key and
+    the code are never printed; consent is only what --accept-terms states."""
+    def emit(obj: Dict[str, object], code: int) -> int:
+        print(json.dumps(obj, ensure_ascii=False))
+        return code
+
+    email = (_cli_opt(argv, "--email") or "").strip()
+    email_ok = len(email) <= 200 and bool(_EMAIL_RE.match(email))
+    if "--trial-request" in argv:
+        if "--accept-terms" not in argv:
+            return emit({"status": "error", "error": "terms_not_accepted",
+                         "terms_url": TERMS_URL, "privacy_url": PRIVACY_URL}, 6)
+        if not email_ok:
+            return emit({"status": "error", "error": "validation", "message": "invalid e-mail address"}, 1)
+        payload: Dict[str, object] = {
+            "email": email, "accept_terms": True, "marketing_opt_in": "--marketing" in argv,
+            "source": "agent", "agent": _agent_slug(_cli_opt(argv, "--agent")),
+        }
+        lang = (_cli_opt(argv, "--lang") or "").strip().lower()
+        if lang in LANG_ORDER:
+            payload["locale"] = lang
+        status, body = _trial_post("/api/trial/request", payload)
+        if status == 202:
+            return emit({"status": "code_sent", "expires_in": int(body.get("expires_in", 600))}, 0)
+        return emit(*_cli_error(status, body))
+
+    # --trial-confirm
+    if "--code-stdin" in argv:
+        try:
+            raw_code = sys.stdin.read(64)
+        except (OSError, ValueError):
+            raw_code = ""
+    else:
+        raw_code = _cli_opt(argv, "--code") or ""
+    code = re.sub(r"[\s-]", "", raw_code)
+    if not email_ok or not re.fullmatch(r"\d{6}", code):
+        return emit({"status": "error", "error": "validation",
+                     "message": "invalid e-mail address" if not email_ok else "the code is 6 digits"}, 1)
+    install_dir = Path(_cli_opt(argv, "--install-dir")
+                       or _env_default("QUORUM_INSTALL_DIR", str(Path.home() / "quorum"))).expanduser().resolve()
+    status, body = _trial_post("/api/trial/confirm", {"email": email, "code": code})
+    if status != 200:
+        return emit(*_cli_error(status, body))
+    key = _normalize_license(str(body.get("key") or ""))
+    if not _license_format_ok(key):
+        return emit({"status": "error", "error": "network", "detail": "invalid_key_format",
+                     "portal_url": LICENSE_PORTAL_URL}, 5)
+    try:
+        stored = _store_trial_key(install_dir, key)
+    except OSError as exc:
+        # the key also arrives by e-mail, so nothing is lost
+        return emit({"status": "error", "error": "store_failed", "message": str(exc)[:200],
+                     "key_masked": _mask_key(key), "portal_url": LICENSE_PORTAL_URL}, 5)
+    return emit({"status": "ok", "key_masked": _mask_key(key), "package": str(body.get("package") or ""),
+                 "expires_at": str(body.get("expires_at") or "")[:10],
+                 "portal_url": LICENSE_PORTAL_URL, "stored_in": str(stored)}, 0)
 
 
 def _ask_ai_act_tsa(s: Dict[str, str], existing_env: Dict[str, str]) -> str:
@@ -6191,6 +7398,7 @@ def modify_mode(s: Dict[str, str], install_dir: Path) -> None:
     if _bak:
         print(t(s, "env_backup", path=str(_bak)))
     env_path.write_text(env_content, encoding="utf-8")
+    _drop_key_file(install_dir)
     print(t(s, "env_written", path=env_path))
     if compat_key:
         print(t(s, "openai_compat_key_info", api_key=compat_key))
@@ -6286,7 +7494,7 @@ def fresh_install(s: Dict[str, str], install_dir: Path, satellite: bool = False)
 
     compat_key = ""
     if not satellite and any(m["id"] == "orchestrator" for m in modules):
-        env_vars["QUORUM_LICENSE_KEY"] = _ask_license_key(s, {})
+        env_vars["QUORUM_LICENSE_KEY"] = _ask_license_key(s, {}, install_dir)
         compat_key = _ask_openai_compat(s, {})
         env_vars["OPENAI_COMPAT_API_KEY"] = compat_key
         env_vars["AI_ACT_TSA_URL"] = _ask_ai_act_tsa(s, {})
@@ -6294,13 +7502,14 @@ def fresh_install(s: Dict[str, str], install_dir: Path, satellite: bool = False)
 
     if (not satellite and any(m["id"] == "orchestrator" for m in modules)
             and not env_vars.get("QUORUM_LICENSE_KEY")):
-        print("\n" + t(s, "headless_no_license") + "\n")
+        print("\n" + t(s, "headless_no_license", url=LICENSE_PORTAL_URL) + "\n")
 
     print(t(s, "writing_files"))
     env_content = build_env(modules, ports, env_vars, {}, orchestrator_url=orchestrator_url, satellite=satellite,
                             lang=_lang_code(s))
     env_path = install_dir / ".env"
     env_path.write_text(env_content, encoding="utf-8")
+    _drop_key_file(install_dir)
     print(t(s, "env_written", path=env_path))
     if compat_key:
         print(t(s, "openai_compat_key_info", api_key=compat_key))
@@ -6391,8 +7600,10 @@ def _report_unhealthy(s: Dict[str, str]) -> None:
         out = str(exc)
     for line in out.strip().splitlines()[-20:]:
         print("    " + line)
-    if "licens" in out.lower():
-        print("\n" + t(s, "health_license_hint"))
+    if "fingerprint_already_used_for_trial" in out:
+        print("\n" + t(s, "health_trial_used_hint", url=LICENSE_PORTAL_URL))
+    elif "licens" in out.lower():
+        print("\n" + t(s, "health_license_hint", url=LICENSE_PORTAL_URL))
     print("\n  docker compose logs -f orchestrator")
 
 
@@ -6480,7 +7691,7 @@ def quick_install(s: Dict[str, str], install_dir: Path) -> None:
     ports = _auto_ports(s, modules, {})
     env_vars = _default_env_vars(modules, {})
     _apply_generated_secrets(env_vars, s)
-    env_vars["QUORUM_LICENSE_KEY"] = _ask_license_key(s, {})
+    env_vars["QUORUM_LICENSE_KEY"] = _ask_license_key(s, {}, install_dir)
     env_vars["OPENAI_COMPAT_API_KEY"] = ""
     env_vars["AI_ACT_TSA_URL"] = _env_default("AI_ACT_TSA_URL", "")
     env_vars["AI_ACT_PII_MODE"] = _env_default("AI_ACT_PII_MODE", "")
@@ -6488,6 +7699,7 @@ def quick_install(s: Dict[str, str], install_dir: Path) -> None:
     print(t(s, "writing_files"))
     env_path = install_dir / ".env"
     env_path.write_text(build_env(modules, ports, env_vars, {}, lang=_lang_code(s)), encoding="utf-8")
+    _drop_key_file(install_dir)
     print(t(s, "env_written", path=env_path))
     setup_install_dir(install_dir, modules)
     _customize_mic_compose(install_dir, modules, s)
@@ -6499,7 +7711,7 @@ def quick_install(s: Dict[str, str], install_dir: Path) -> None:
 
     if not env_vars["QUORUM_LICENSE_KEY"]:
         # no key and no terminal: the orchestrator would only crash-loop
-        print("\n" + t(s, "headless_no_license"))
+        print("\n" + t(s, "headless_no_license", url=LICENSE_PORTAL_URL))
         print(t(s, "nostart_hint"))
         return
     _start_and_summarize(s, install_dir, modules, ports)
@@ -6679,6 +7891,9 @@ def main() -> None:
     if "--help" in sys.argv or "-h" in sys.argv:
         print(__doc__)
         sys.exit(0)
+    if "--trial-request" in sys.argv or "--trial-confirm" in sys.argv:
+        # phase 102: no language menu, Docker check or install, just the answer
+        sys.exit(trial_cli(sys.argv[1:]))
 
     _attach_tty()
     print()

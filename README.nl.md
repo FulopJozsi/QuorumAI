@@ -39,7 +39,9 @@ Het bootstrap-installatieprogramma controleert of Python 3 en Docker aanwezig zi
 curl -fsSL https://raw.githubusercontent.com/FulopJozsi/QuorumAI/main/install.sh | bash
 ```
 
-De installer start standaard met een **snelle installatie**: hij vraagt alleen de licentiesleutel (gratis proefperiode van 30 dagen: https://license.quorumai.eu), gebruikt standaardwaarden voor de rest en start QuorumAI. **Geavanceerd** behoudt het volledige module- en poortmenu. **Bijwerken**: voer dezelfde opdracht opnieuw uit; hij vindt de bestaande installatie, behoudt instellingen en gegevens en haalt de nieuwe versies op.
+De installer start standaard met een **snelle installatie**: hij vraagt alleen de licentiesleutel (geen sleutel? de installer vraagt met een e-mailcode een gratis proefperiode van 30 dagen aan, of via het portaal: https://license.quorumai.eu/portal), gebruikt standaardwaarden voor de rest en start QuorumAI. **Geavanceerd** behoudt het volledige module- en poortmenu. **Bijwerken**: voer dezelfde opdracht opnieuw uit; hij vindt de bestaande installatie, behoudt instellingen en gegevens en haalt de nieuwe versies op.
+
+**Met een codeeragent** (Claude Code, Codex, Cursor en andere die SKILL.md lezen): kopieer de map [`skills/quorumai-install`](skills/quorumai-install) naar de skills-map van de agent (Claude Code: `~/.claude/skills/`) en vraag: "installeer QuorumAI". Hij controleert de machine, installeert ontbrekende vereisten alleen met jouw toestemming, vraagt samen met jou de proefsleutel aan en controleert het resultaat.
 
 **Windows (PowerShell, uitvoeren als Administrator):**
 ```powershell

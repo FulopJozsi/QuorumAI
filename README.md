@@ -47,7 +47,9 @@ The bootstrap installer checks for Python 3 and Docker, installs them if missing
 curl -fsSL https://raw.githubusercontent.com/FulopJozsi/QuorumAI/main/install.sh | bash
 ```
 
-The installer starts with a **quick install** by default: it asks only for the license key (free 30-day trial: https://license.quorumai.eu), uses defaults for everything else and starts QuorumAI. **Advanced** keeps the full module and port menu. **To update**, run the same command again: it finds the existing install, keeps the settings and data, and pulls the new versions.
+The installer starts with a **quick install** by default: it asks only for the license key (no key? the installer requests a free 30-day trial with an e-mail code, or use the portal: https://license.quorumai.eu/portal), uses defaults for everything else and starts QuorumAI. **Advanced** keeps the full module and port menu. **To update**, run the same command again: it finds the existing install, keeps the settings and data, and pulls the new versions.
+
+**With a coding agent** (Claude Code, Codex, Cursor and others that read SKILL.md): copy the [`skills/quorumai-install`](skills/quorumai-install) folder into the agent's skills folder (Claude Code: `~/.claude/skills/`) and ask it to "install QuorumAI". It checks the machine, installs missing prerequisites only if you approve, requests the trial key with you and verifies the result.
 
 **Windows (PowerShell, run as Administrator):**
 ```powershell
@@ -472,7 +474,7 @@ Supported override variables:
 | `QUORUM_MODE` | `full` or `satellite`: skips the install-mode menu. |
 | `QUORUM_INSTALL_DIR` | Target directory: skips the install-dir prompt. |
 | `QUORUM_MODULES` | Comma-separated module ids to install: skips the module checkbox entirely. See the full id list below. |
-| `QUORUM_LICENSE_KEY` | The mandatory license key (free 30-day trial: https://license.quorumai.eu). |
+| `QUORUM_LICENSE_KEY` | The mandatory license key (free 30-day trial from the installer or on the portal: https://license.quorumai.eu/portal). |
 | `QUORUM_INDUSTRY_PACK` | Pack id (`agency`, `devops`, `legal`, `education`, `foundation`; comma-separated for several) or `none`. |
 | `QUORUM_ORCHESTRATOR_URL` | Satellite mode only: the remote orchestrator URL. |
 | Any other `.env` key (e.g. `POSTGRES_PASSWORD`, `ANTHROPIC_API_KEY`, `ORCHESTRATOR_API_KEY`, …) | Exporting a variable with the **exact same name** it would have in `.env` pre-fills that prompt: this works for every module's env vars and every LLM provider key, not just the ones listed above. |

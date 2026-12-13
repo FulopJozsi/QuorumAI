@@ -39,7 +39,9 @@ Le programme d'installation bootstrap vérifie la présence de Python 3 et Docke
 curl -fsSL https://raw.githubusercontent.com/FulopJozsi/QuorumAI/main/install.sh | bash
 ```
 
-L'installateur propose par défaut une **installation rapide** : il ne demande que la clé de licence (essai gratuit de 30 jours : https://license.quorumai.eu), utilise les valeurs par défaut pour le reste et démarre QuorumAI. **Avancée** conserve le menu complet des modules et ports. **Pour mettre à jour**, relancez la même commande : elle détecte l'installation existante, conserve paramètres et données et télécharge les nouvelles versions.
+L'installateur propose par défaut une **installation rapide** : il ne demande que la clé de licence (pas de clé ? l'installateur demande un essai gratuit de 30 jours avec un code envoyé par e-mail, ou via le portail : https://license.quorumai.eu/portal), utilise les valeurs par défaut pour le reste et démarre QuorumAI. **Avancée** conserve le menu complet des modules et ports. **Pour mettre à jour**, relancez la même commande : elle détecte l'installation existante, conserve paramètres et données et télécharge les nouvelles versions.
+
+**Avec un agent de code** (Claude Code, Codex, Cursor et les autres qui lisent SKILL.md) : copiez le dossier [`skills/quorumai-install`](skills/quorumai-install) dans le dossier des skills de l'agent (Claude Code : `~/.claude/skills/`) et demandez-lui « installe QuorumAI ». Il vérifie la machine, installe les prérequis manquants seulement avec votre accord, demande avec vous la clé d'essai et vérifie le résultat.
 
 **Windows (PowerShell, exécuter en tant qu'Administrateur) :**
 ```powershell

@@ -39,7 +39,9 @@ Das Bootstrap-Installationsprogramm prüft, ob Python 3 und Docker vorhanden sin
 curl -fsSL https://raw.githubusercontent.com/FulopJozsi/QuorumAI/main/install.sh | bash
 ```
 
-Der Installer startet standardmäßig mit einer **Schnellinstallation**: Er fragt nur den Lizenzschlüssel ab (kostenlose 30-Tage-Testversion: https://license.quorumai.eu), setzt alles andere auf Standardwerte und startet QuorumAI. **Erweitert** bietet das volle Modul- und Portmenü. **Zum Aktualisieren** denselben Befehl erneut ausführen: Er findet die bestehende Installation, behält Einstellungen und Daten und lädt die neuen Versionen.
+Der Installer startet standardmäßig mit einer **Schnellinstallation**: Er fragt nur den Lizenzschlüssel ab (kein Schlüssel? Der Installer fordert per E-Mail-Code eine kostenlose 30-Tage-Testversion an, oder über das Portal: https://license.quorumai.eu/portal), setzt alles andere auf Standardwerte und startet QuorumAI. **Erweitert** bietet das volle Modul- und Portmenü. **Zum Aktualisieren** denselben Befehl erneut ausführen: Er findet die bestehende Installation, behält Einstellungen und Daten und lädt die neuen Versionen.
+
+**Mit einem Coding-Agenten** (Claude Code, Codex, Cursor und andere, die SKILL.md lesen): Kopiere den Ordner [`skills/quorumai-install`](skills/quorumai-install) in den Skill-Ordner des Agenten (Claude Code: `~/.claude/skills/`) und bitte ihn: „installiere QuorumAI“. Er prüft den Rechner, installiert fehlende Voraussetzungen nur mit deiner Zustimmung, fordert mit dir den Testschlüssel an und prüft das Ergebnis.
 
 **Windows (PowerShell, als Administrator ausführen):**
 ```powershell

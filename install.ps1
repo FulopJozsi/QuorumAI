@@ -27,9 +27,101 @@ function Test-Command($cmd) {
     return [bool](Get-Command $cmd -ErrorAction SilentlyContinue)
 }
 
+# -- Phase 102b: prerequisites only, for coding agents (skills/quorumai-install) --
+#   powershell -ExecutionPolicy Bypass -File install.ps1 -PrereqsOnly [-Only python|wsl|docker]
+#   powershell -ExecutionPolicy Bypass -File install.ps1 -PrereqsOnly -Only docker-settings -WslMemoryGB 8
+# No questions, install.py is not started; the last stdout line is one JSON object:
+#   {"done":[...],"needs":"none|reboot|docker_start|virtualization|admin|manual|error", ...}
+# Exit codes: 0 done, 10 restart needed, 11 Docker not running yet, 12 virtualization
+# disabled in the BIOS/UEFI, 14 needs an elevated (administrator) PowerShell, 1 error.
+# (No param() block: the same file also runs as `irm ... | iex`.)
+$PrereqsOnly = ($args -contains "-PrereqsOnly") -or ($env:QUORUM_PREREQS_ONLY -eq "1")
+$Only = ""
+$WslMemoryGB = 0
+for ($ai = 0; $ai -lt $args.Count - 1; $ai++) {
+    if ($args[$ai] -eq "-Only") { $Only = [string]$args[$ai + 1] }
+    if ($args[$ai] -eq "-WslMemoryGB") { $WslMemoryGB = [int]$args[$ai + 1] }
+}
+$Done = New-Object System.Collections.ArrayList
+function Want($part) { return (-not $Only) -or ($Only -eq $part) }
+function Gate($prompt) { if (-not $PrereqsOnly) { Read-Host $prompt | Out-Null } }
+function Prereqs-Result($needs, $code, $extra) {
+    $o = [ordered]@{ done = @($Done); needs = $needs }
+    if ($extra) { foreach ($k in $extra.Keys) { $o[$k] = $extra[$k] } }
+    [Console]::Out.WriteLine(($o | ConvertTo-Json -Compress -Depth 4))
+    exit $code
+}
+if ($PrereqsOnly -and $Only -and @("python", "wsl", "docker", "docker-settings") -notcontains $Only) {
+    Prereqs-Result "error" 1 @{ message = "-Only: python, wsl, docker or docker-settings" }
+}
+
+# -- docker-settings: the VM memory is part of the license fingerprint, so it is set
+#    to its final value BEFORE the first container; every file is backed up first.
+function Set-DockerSettings {
+    if ($WslMemoryGB -lt 4) { Prereqs-Result "error" 1 @{ message = "-WslMemoryGB <GB> (at least 4) is required" } }
+    $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+    $changed = New-Object System.Collections.ArrayList
+    $manual = New-Object System.Collections.ArrayList
+
+    # 1) %UserProfile%\.wslconfig: only the [wsl2] memory= line changes
+    $wslcfg = Join-Path $env:USERPROFILE ".wslconfig"
+    $lines = @()
+    if (Test-Path $wslcfg) {
+        Copy-Item $wslcfg "$wslcfg.bak-$stamp"
+        $lines = @(Get-Content $wslcfg)
+    }
+    $out = New-Object System.Collections.ArrayList
+    $inWsl2 = $false; $sawWsl2 = $false; $set = $false
+    foreach ($ln in $lines) {
+        if ($ln -match '^\s*\[(.+)\]\s*$') {
+            if ($inWsl2 -and -not $set) { [void]$out.Add("memory=${WslMemoryGB}GB"); $set = $true }
+            $inWsl2 = ($Matches[1].Trim().ToLower() -eq "wsl2")
+            if ($inWsl2) { $sawWsl2 = $true }
+            [void]$out.Add($ln); continue
+        }
+        if ($inWsl2 -and $ln -match '^\s*memory\s*=') {
+            if (-not $set) { [void]$out.Add("memory=${WslMemoryGB}GB"); $set = $true }
+            continue
+        }
+        [void]$out.Add($ln)
+    }
+    if (-not $set) {
+        if (-not $sawWsl2) { [void]$out.Add("[wsl2]") }
+        [void]$out.Add("memory=${WslMemoryGB}GB")
+    }
+    Set-Content -Path $wslcfg -Value $out -Encoding ASCII
+    [void]$changed.Add(".wslconfig memory=${WslMemoryGB}GB")
+
+    # 2) Docker Desktop settings-store.json: only keys that already exist are changed
+    #    (the key names are not documented, so none is invented): start at login and
+    #    a disk limit of at least 28 GB. Missing keys are left to the user (manual).
+    $store = Join-Path $env:APPDATA "Docker\settings-store.json"
+    if (Test-Path $store) {
+        Copy-Item $store "$store.bak-$stamp"
+        $cfg = Get-Content $store -Raw | ConvertFrom-Json
+        $names = @($cfg.PSObject.Properties.Name)
+        if ($names -contains "AutoStart") { $cfg.AutoStart = $true; [void]$changed.Add("AutoStart=true") } else { [void]$manual.Add("start Docker Desktop at login") }
+        if ($names -contains "DiskSizeMiB") {
+            if ([int64]$cfg.DiskSizeMiB -lt 28672) { $cfg.DiskSizeMiB = 28672; [void]$changed.Add("DiskSizeMiB=28672") }
+        } else { [void]$manual.Add("disk usage limit at least 28 GB") }
+        $cfg | ConvertTo-Json -Depth 32 | Set-Content -Path $store -Encoding UTF8
+    } else {
+        [void]$manual.Add("start Docker Desktop at login")
+        [void]$manual.Add("disk usage limit at least 28 GB")
+    }
+    [void]$Done.Add("docker-settings")
+
+    # 3) the new memory takes effect after the WSL VM restarts
+    try { & wsl --shutdown 2>&1 | Out-Null } catch { }
+    $exe = Join-Path $env:ProgramFiles "Docker\Docker\Docker Desktop.exe"
+    if (Test-Path $exe) { Start-Process $exe }
+    Prereqs-Result "docker_start" 11 @{ changed = @($changed); manual = @($manual) }
+}
+if ($PrereqsOnly -and $Only -eq "docker-settings") { Set-DockerSettings }
+
 # -- Header --------------------------------------------------------------------
 
-Clear-Host
+if (-not $PrereqsOnly) { Clear-Host }
 Write-Host ""
 Write-Host "  +==========================================+" -ForegroundColor Cyan
 Write-Host ("  |" + (M "           QuorumAI  telepito             " "           QuorumAI  installer            ") + "|") -ForegroundColor Cyan
@@ -44,6 +136,7 @@ if (-not (Test-Admin)) {
 }
 
 # -- Python3 -------------------------------------------------------------------
+if (Want "python") {
 
 Write-Host (M "  Python3 ellenőrzés..." "  Checking Python3...") -ForegroundColor White
 
@@ -67,12 +160,14 @@ if ($pythonCmd) {
     if (Test-Command "winget") {
         try {
             winget install -e --id Python.Python.3.12 --accept-package-agreements --accept-source-agreements
+            [void]$Done.Add("python")
             Write-Host ""
             Write-Step-OK (M "Python telepítve. Frissítsd a PATH-t (zárd be és nyisd meg újra a terminált)." "Python installed. Refresh PATH (close and reopen the terminal).")
             $pythonCmd = "python"
         } catch {
             Write-Step-Fail ((M "winget telepítés sikertelen: " "winget install failed: ") + $_)
             Write-Step-Info (M "Töltsd le manuálisan: https://www.python.org/downloads/" "Download it manually: https://www.python.org/downloads/")
+            if ($PrereqsOnly) { Prereqs-Result "manual" 1 @{ item = "python" } }
             Read-Host (M "  Telepítés után nyomj Entert a folytatáshoz" "  Press Enter after installing to continue")
             $pythonCmd = "python"
         }
@@ -81,12 +176,14 @@ if ($pythonCmd) {
         Write-Step-Info (M "Töltsd le manuálisan: https://www.python.org/downloads/" "Download it manually: https://www.python.org/downloads/")
         Write-Step-Info (M "Telepítésnél pipáld be: 'Add Python to PATH'" "During setup tick: 'Add Python to PATH'")
         Write-Host ""
+        if ($PrereqsOnly) { Prereqs-Result "manual" 1 @{ item = "python" } }
         Read-Host (M "  Telepítés után nyomj Entert a folytatáshoz" "  Press Enter after installing to continue")
         $pythonCmd = "python"
     }
 }
 
 Write-Host ""
+}
 
 # -- Hardware virtualization --------------------------------------------------
 
@@ -144,6 +241,7 @@ if ($hypervisorPresent) {
         Write-Step-Info "(If you are sure it is enabled and the detection is wrong, you may"
         Write-Step-Info " continue, but Docker will not start without it.)"
     }
+    if ($PrereqsOnly -and ((Want "wsl") -or (Want "docker"))) { Prereqs-Result "virtualization" 12 $null }
     Read-Host (M "  Nyomj Entert a folytatáshoz (vagy kapcsold be a BIOS-ban, és futtasd újra)" "  Press Enter to continue (or enable it in the BIOS and run again)")
 } else {
     Write-Step-Info (M "A virtualizáció állapota nem megállapítható, folytatás." "The virtualization state could not be determined, continuing.")
@@ -170,8 +268,8 @@ if (Test-Command "wsl") {
     try { & wsl --status 2>&1 | Out-Null; if ($LASTEXITCODE -eq 0) { $wslOk = $true } } catch { }
 }
 
-if ($wslOk) {
-    Write-Step-OK (M "WSL2 elérhető, a Docker Desktop ezt tudja használni." "WSL2 is available, Docker Desktop can use it.")
+if ($wslOk -or -not (Want "wsl")) {
+    if ($wslOk) { Write-Step-OK (M "WSL2 elérhető, a Docker Desktop ezt tudja használni." "WSL2 is available, Docker Desktop can use it.") }
 } else {
     # Common pitfall: Hyper-V looks "enabled", yet Docker Desktop (WSL2 / Docker
     # VMM backend) does not start: VirtualMachinePlatform / HypervisorPlatform is
@@ -179,6 +277,7 @@ if ($wslOk) {
     if (-not (Test-Admin)) {
         Write-Step-Fail (M "A Docker backend előkészítéséhez ADMIN jog kell." "Preparing the Docker backend needs ADMIN rights.")
         Write-Step-Info (M "Indítsd újra a telepítőt rendszergazdaként (jobb klikk, Futtatás rendszergazdaként)." "Restart the installer as administrator (right click, Run as administrator).")
+        if ($PrereqsOnly) { Prereqs-Result "admin" 14 $null }
         Read-Host (M "  Nyomj Entert a kilépéshez" "  Press Enter to exit")
         exit 1
     }
@@ -216,7 +315,7 @@ if ($wslOk) {
     # 4) Install WSL2 when even the 'wsl' command is missing
     if (-not (Test-Command "wsl")) {
         Write-Step-Info (M "WSL2 telepítése (wsl --install)..." "Installing WSL2 (wsl --install)...")
-        try { wsl --install | Out-Null; $needReboot = $true; Write-Step-OK (M "WSL2 telepítés elindítva." "WSL2 installation started.") }
+        try { wsl --install | Out-Null; $needReboot = $true; [void]$Done.Add("wsl"); Write-Step-OK (M "WSL2 telepítés elindítva." "WSL2 installation started.") }
         catch {
             Write-Step-Fail ((M "wsl --install sikertelen: " "wsl --install failed: ") + $_)
             Write-Step-Info ((M "Kézzel: " "Manually: ") + "dism /online /enable-feature /featurename:Microsoft-Windows-Subsystem-Linux /all /norestart")
@@ -225,6 +324,7 @@ if ($wslOk) {
     }
 
     if ($needReboot) {
+        if ($PrereqsOnly) { Prereqs-Result "reboot" 10 $null }
         Write-Host ""
         Write-Step-Info (M "FONTOS: a beállítások ÚJRAINDÍTÁST igényelnek." "IMPORTANT: these settings need a RESTART.")
         Write-Step-Info (M "Indítsd újra a gépet, majd futtasd ÚJRA ezt a telepítőt, innen folytatódik." "Restart the computer, then run this installer AGAIN, it continues from here.")
@@ -248,19 +348,21 @@ try {
     }
 } catch { }
 
-if (-not $dockerOk) {
+if (-not $dockerOk -and (Want "docker")) {
     Write-Step-Info (M "Docker Desktop nem található, telepítés..." "Docker Desktop not found, installing...")
     Write-Host ""
 
     if (Test-Command "winget") {
         try {
             winget install -e --id Docker.DockerDesktop --accept-package-agreements --accept-source-agreements
+            [void]$Done.Add("docker")
             Write-Host ""
             Write-Step-OK (M "Docker Desktop telepítve." "Docker Desktop installed.")
         } catch {
             Write-Step-Fail ((M "winget telepítés sikertelen: " "winget install failed: ") + $_)
             Write-Step-Info (M "Töltsd le manuálisan:" "Download it manually:")
             Write-Step-Info "https://docs.docker.com/desktop/setup/install/windows-install/"
+            if ($PrereqsOnly) { Prereqs-Result "manual" 1 @{ item = "docker" } }
             Read-Host (M "  Telepítés után nyomj Entert a folytatáshoz" "  Press Enter after installing to continue")
         }
     } else {
@@ -268,18 +370,21 @@ if (-not $dockerOk) {
         Write-Step-Info (M "Töltsd le manuálisan:" "Download it manually:")
         Write-Step-Info "https://docs.docker.com/desktop/setup/install/windows-install/"
         Write-Host ""
+        if ($PrereqsOnly) { Prereqs-Result "manual" 1 @{ item = "docker" } }
         Read-Host (M "  Telepítés után nyomj Entert a folytatáshoz" "  Press Enter after installing to continue")
     }
 
     Write-Host ""
     Write-Step-Info (M "Indítsd el a Docker Desktop alkalmazást, és várd meg amíg elindul." "Start the Docker Desktop app and wait until it is running.")
+    # an agent reports this (docker_start) and the user starts Docker Desktop once
+    if ($PrereqsOnly) { Prereqs-Result "docker_start" 11 $null }
     Read-Host (M "  Ha a Docker fut (tálca ikon zöld), nyomj Entert a folytatáshoz" "  When Docker is running (green tray icon), press Enter to continue")
     Write-Host ""
 }
 
 # -- Docker memory and license, Docker Desktop resources (first install only) --
 
-if (-not $isUpdate) {
+if (-not $isUpdate -and -not $PrereqsOnly) {
     Write-Host (M "  ! FONTOS! Docker memória és a licenc" "  ! IMPORTANT: Docker memory and the license") -ForegroundColor Yellow
     if ($QuorumHu) {
         Write-Step-Info "A QuorumAI licenc a Docker Desktop / WSL2 virtuális gépéhez kötődik,"
@@ -346,9 +451,11 @@ if (-not $isUpdate) {
 
 # -- Is Docker Desktop running (engine reachable before the download)? --------
 
+if ($PrereqsOnly -and -not (Want "docker")) { Prereqs-Result "none" 0 $null }
 Write-Host (M "  Docker Desktop futásának ellenőrzése..." "  Checking that Docker Desktop is running...") -ForegroundColor White
 $engineOk = $false
-for ($i = 0; $i -lt 40; $i++) {
+$engineTries = if ($PrereqsOnly) { 5 } else { 40 }
+for ($i = 0; $i -lt $engineTries; $i++) {
     try {
         & docker info 2>&1 | Out-Null
         if ($LASTEXITCODE -eq 0) { $engineOk = $true; break }
@@ -359,6 +466,7 @@ for ($i = 0; $i -lt 40; $i++) {
     }
     Start-Sleep -Seconds 3
 }
+if ($PrereqsOnly) { if ($engineOk) { Prereqs-Result "none" 0 $null } else { Prereqs-Result "docker_start" 11 $null } }
 if ($engineOk) {
     Write-Step-OK (M "Docker Desktop fut (a motor elérhető)." "Docker Desktop is running (the engine is reachable).")
 } else {

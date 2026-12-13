@@ -39,7 +39,9 @@ Skrypt bootstrap sprawdza, czy Python 3 i Docker są zainstalowane, instaluje je
 curl -fsSL https://raw.githubusercontent.com/FulopJozsi/QuorumAI/main/install.sh | bash
 ```
 
-Instalator domyślnie zaczyna od **szybkiej instalacji**: pyta tylko o klucz licencyjny (darmowy 30-dniowy okres próbny: https://license.quorumai.eu), resztę ustawia domyślnie i uruchamia QuorumAI. Tryb **zaawansowany** zachowuje pełne menu modułów i portów. **Aby zaktualizować**, uruchom to samo polecenie ponownie: wykryje istniejącą instalację, zachowa ustawienia i dane oraz pobierze nowe wersje.
+Instalator domyślnie zaczyna od **szybkiej instalacji**: pyta tylko o klucz licencyjny (brak klucza? instalator zamówi darmowy 30-dniowy okres próbny kodem z e-maila, albo przez portal: https://license.quorumai.eu/portal), resztę ustawia domyślnie i uruchamia QuorumAI. Tryb **zaawansowany** zachowuje pełne menu modułów i portów. **Aby zaktualizować**, uruchom to samo polecenie ponownie: wykryje istniejącą instalację, zachowa ustawienia i dane oraz pobierze nowe wersje.
+
+**Z agentem programistycznym** (Claude Code, Codex, Cursor i inne czytające SKILL.md): skopiuj folder [`skills/quorumai-install`](skills/quorumai-install) do folderu skilli agenta (Claude Code: `~/.claude/skills/`) i poproś: „zainstaluj QuorumAI”. Sprawdzi komputer, brakujące wymagania zainstaluje tylko za twoją zgodą, razem z tobą zamówi klucz próbny i sprawdzi wynik.
 
 **Windows (PowerShell, uruchom jako Administrator):**
 ```powershell

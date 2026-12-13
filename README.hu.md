@@ -47,7 +47,9 @@ A bootstrap telepítő ellenőrzi, hogy megvan-e Python 3 és Docker, szükség 
 curl -fsSL https://raw.githubusercontent.com/FulopJozsi/QuorumAI/main/install.sh | bash
 ```
 
-A telepítő alapból **gyors telepítéssel** indul: csak a licenckulcsot kéri (ingyenes 30 napos próba: https://license.quorumai.eu), minden mást alapértékkel állít be, és elindítja a QuorumAI-t. A **Haladó** mód a teljes modul- és portmenü. **Frissítéshez** futtasd újra ugyanezt a parancsot: megtalálja a meglévő telepítést, a beállítások és az adatok maradnak, és letölti az új verziókat.
+A telepítő alapból **gyors telepítéssel** indul: csak a licenckulcsot kéri (ha nincs, a telepítő e-mail-kóddal ingyenes 30 napos próbát kér, vagy a portálon: https://license.quorumai.eu/portal), minden mást alapértékkel állít be, és elindítja a QuorumAI-t. A **Haladó** mód a teljes modul- és portmenü. **Frissítéshez** futtasd újra ugyanezt a parancsot: megtalálja a meglévő telepítést, a beállítások és az adatok maradnak, és letölti az új verziókat.
+
+**Kódoló ágenssel** (Claude Code, Codex, Cursor és más, SKILL.md-t olvasó eszköz): másold a [`skills/quorumai-install`](skills/quorumai-install) mappát az ágens skill-mappájába (Claude Code: `~/.claude/skills/`), és kérd: „telepítsd a QuorumAI-t”. Felméri a gépet, a hiányzó előfeltételeket csak a jóváhagyásoddal telepíti, veled együtt kéri a próbakulcsot, és ellenőrzi az eredményt.
 
 **Windows (PowerShell, rendszergazdaként futtatva):**
 ```powershell
@@ -472,7 +474,7 @@ Támogatott felülíró változók:
 | `QUORUM_MODE` | `full` vagy `satellite`: kihagyja a telepítési mód menüt. |
 | `QUORUM_INSTALL_DIR` | Célkönyvtár: kihagyja a könyvtár-választó kérdést. |
 | `QUORUM_MODULES` | Vesszővel elválasztott modul-id-k: teljesen kihagyja a modulválasztó checkbox-ot. A teljes id-listát lásd lent. |
-| `QUORUM_LICENSE_KEY` | A kötelező licenckulcs (30 napos ingyenes trial: https://license.quorumai.eu). |
+| `QUORUM_LICENSE_KEY` | A kötelező licenckulcs (30 napos ingyenes próba a telepítőből vagy a portálon: https://license.quorumai.eu/portal). |
 | `QUORUM_INDUSTRY_PACK` | Csomag id (`agency`, `devops`, `legal`, `education`, `foundation`; többhöz vesszővel elválasztva) vagy `none`. |
 | `QUORUM_ORCHESTRATOR_URL` | Csak satellite módban: a távoli orchestrator URL-je. |
 | Bármelyik másik `.env` kulcs (pl. `POSTGRES_PASSWORD`, `ANTHROPIC_API_KEY`, `ORCHESTRATOR_API_KEY`, …) | Ha a `.env`-ben szereplő **pontosan ugyanolyan nevű** változót exportálod, az kitölti azt a kérdést: ez minden modul env-változójára és minden LLM provider-kulcsra igaz, nem csak a fent felsoroltakra. |

@@ -39,7 +39,9 @@ QuorumAI는 하나 이상의 LLM을 AI 에이전트 팀으로 변환합니다. �
 curl -fsSL https://raw.githubusercontent.com/FulopJozsi/QuorumAI/main/install.sh | bash
 ```
 
-설치 프로그램은 기본적으로 **빠른 설치**로 시작합니다. 라이선스 키만 묻고(30일 무료 체험: https://license.quorumai.eu) 나머지는 기본값으로 설정한 뒤 QuorumAI를 시작합니다. **고급**에서는 모듈과 포트를 모두 선택할 수 있습니다. **업데이트**하려면 같은 명령을 다시 실행하세요. 기존 설치를 찾아 설정과 데이터를 유지하고 새 버전을 내려받습니다.
+설치 프로그램은 기본적으로 **빠른 설치**로 시작합니다. 라이선스 키만 묻고(키가 없나요? 설치 프로그램이 이메일 코드로 30일 무료 체험을 요청하거나, 포털에서 받을 수 있습니다: https://license.quorumai.eu/portal) 나머지는 기본값으로 설정한 뒤 QuorumAI를 시작합니다. **고급**에서는 모듈과 포트를 모두 선택할 수 있습니다. **업데이트**하려면 같은 명령을 다시 실행하세요. 기존 설치를 찾아 설정과 데이터를 유지하고 새 버전을 내려받습니다.
+
+**코딩 에이전트로** (Claude Code, Codex, Cursor 등 SKILL.md를 읽는 도구): [`skills/quorumai-install`](skills/quorumai-install) 폴더를 에이전트의 스킬 폴더(Claude Code: `~/.claude/skills/`)에 복사하고 "QuorumAI 설치해 줘"라고 요청하세요. 컴퓨터를 점검하고, 부족한 필수 구성 요소는 승인한 경우에만 설치하며, 함께 체험 키를 요청하고 결과를 확인합니다.
 
 **Windows (PowerShell, 관리자 권한으로 실행):**
 ```powershell

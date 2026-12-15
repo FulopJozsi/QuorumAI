@@ -144,10 +144,16 @@ settings exist, restarts WSL and starts Docker Desktop. Anything listed in
 
   Exit codes of these commands (one JSON line on stdout):
   0 ok · 1 wrong code (`attempts_left`) or invalid e-mail · 2 code expired (request
-  a new one) · 3 this e-mail already had a trial or a license (the user logs in to
-  the portal from `portal_url` and copies the key) · 4 too many requests (wait
+  a new one) · 3 this e-mail already had a trial or a license (see `reason` below) ·
+  4 too many requests (wait
   `retry_after_s`) · 5 license server unreachable (portal link, key by hand) ·
   6 terms not accepted (no request was sent).
+
+  Exit code 3, by `reason` (the user logs in to `portal_url` with this e-mail):
+  `license`, `trial_active`, missing or unknown: copy the key from the portal ·
+  `license_expired`: renew the license there · `trial_expired`: buy a license
+  there · `revoked`: write to `support_email`. Do not retry with another address
+  on your own; the user decides.
 
 ## 5a. Install (unattended)
 

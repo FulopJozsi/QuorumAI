@@ -79,6 +79,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "en": {
         "lang_name": "English",
         "license_format_invalid": "This does not look like a license key. It starts with QL- and continues with 32 letters/digits in groups (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Copy it from the license e-mail.",
+        "trial_expired_buy": "  The trial for this e-mail address has ended. You can buy a license on the portal (log in with this address): {url}",
+        "trial_license_expired": "  The license for this e-mail address has expired. You can renew it on the portal (log in with this address): {url}",
+        "trial_key_revoked": "  The license key for this e-mail address was revoked. Please contact support: {support}",
         "license_choice_question": "License key:",
         "license_choice_opts": "1) I have a license key, I will enter it\n2) No key? Free 30-day trial with an e-mail code",
         "license_prompt": "  QUORUM_LICENSE_KEY (license and trial: {url})",
@@ -216,6 +219,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "hu": {
         "lang_name": "Magyar",
         "license_format_invalid": "Ez nem licenckulcsnak tűnik. QL- előtaggal kezdődik, utána 32 betű/szám csoportokban (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Másold ki a licenc-e-mailből.",
+        "trial_expired_buy": "  Az ehhez az e-mail-címhez tartozó próba lejárt. Licencet a portálon vehetsz (belépés ezzel a címmel): {url}",
+        "trial_license_expired": "  Az ehhez az e-mail-címhez tartozó licenc lejárt. A portálon újíthatod meg (belépés ezzel a címmel): {url}",
+        "trial_key_revoked": "  Az ehhez az e-mail-címhez tartozó licenckulcsot visszavontuk. Írj az ügyfélszolgálatnak: {support}",
         "license_choice_question": "Licenckulcs:",
         "license_choice_opts": "1) Van licenckulcsom, beírom\n2) Nincs kulcsod? Ingyenes 30 napos próba e-mail-kóddal",
         "license_prompt": "  QUORUM_LICENSE_KEY (licenc és próba: {url})",
@@ -353,6 +359,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "de": {
         "lang_name": "Deutsch",
         "license_format_invalid": "Das sieht nicht wie ein Lizenzschlüssel aus. Er beginnt mit QL- und hat danach 32 Buchstaben/Ziffern in Gruppen (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Kopiere ihn aus der Lizenz-E-Mail.",
+        "trial_expired_buy": "  Die Testversion zu dieser E-Mail-Adresse ist abgelaufen. Eine Lizenz kannst du im Portal kaufen (Anmeldung mit dieser Adresse): {url}",
+        "trial_license_expired": "  Die Lizenz zu dieser E-Mail-Adresse ist abgelaufen. Du kannst sie im Portal verlängern (Anmeldung mit dieser Adresse): {url}",
+        "trial_key_revoked": "  Der Lizenzschlüssel zu dieser E-Mail-Adresse wurde widerrufen. Bitte wende dich an den Support: {support}",
         "license_choice_question": "Lizenzschlüssel:",
         "license_choice_opts": "1) Ich habe einen Lizenzschlüssel und gebe ihn ein\n2) Kein Schlüssel? Kostenlose 30-Tage-Testversion mit E-Mail-Code",
         "license_prompt": "  QUORUM_LICENSE_KEY (Lizenz und Testversion: {url})",
@@ -490,6 +499,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "fr": {
         "lang_name": "Français",
         "license_format_invalid": "Cela ne ressemble pas à une clé de licence. Elle commence par QL- suivi de 32 lettres/chiffres en groupes (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Copiez-la depuis l'e-mail de licence.",
+        "trial_expired_buy": "  L'essai associé à cette adresse e-mail est terminé. Vous pouvez acheter une licence sur le portail (connectez-vous avec cette adresse) : {url}",
+        "trial_license_expired": "  La licence associée à cette adresse e-mail a expiré. Vous pouvez la renouveler sur le portail (connectez-vous avec cette adresse) : {url}",
+        "trial_key_revoked": "  La clé de licence associée à cette adresse e-mail a été révoquée. Veuillez contacter le support : {support}",
         "license_choice_question": "Clé de licence :",
         "license_choice_opts": "1) J'ai une clé de licence, je la saisis\n2) Pas de clé ? Essai gratuit de 30 jours avec un code par e-mail",
         "license_prompt": "  QUORUM_LICENSE_KEY (licence et essai : {url})",
@@ -627,6 +639,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "es": {
         "lang_name": "Español",
         "license_format_invalid": "Esto no parece una clave de licencia. Empieza por QL- seguido de 32 letras/dígitos en grupos (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Cópiala del correo de la licencia.",
+        "trial_expired_buy": "  La prueba de esta dirección de correo ha terminado. Puedes comprar una licencia en el portal (inicia sesión con esta dirección): {url}",
+        "trial_license_expired": "  La licencia de esta dirección de correo ha caducado. Puedes renovarla en el portal (inicia sesión con esta dirección): {url}",
+        "trial_key_revoked": "  La clave de licencia de esta dirección de correo fue revocada. Ponte en contacto con el soporte: {support}",
         "license_choice_question": "Clave de licencia:",
         "license_choice_opts": "1) Tengo una clave de licencia, la introduzco\n2) ¿No tienes clave? Prueba gratuita de 30 días con un código por correo",
         "license_prompt": "  QUORUM_LICENSE_KEY (licencia y prueba: {url})",
@@ -764,6 +779,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "pt": {
         "lang_name": "Português",
         "license_format_invalid": "Isto não parece uma chave de licença. Começa por QL- seguido de 32 letras/dígitos em grupos (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Copie-a do e-mail da licença.",
+        "trial_expired_buy": "  O teste deste endereço de e-mail terminou. Pode comprar uma licença no portal (inicie sessão com este endereço): {url}",
+        "trial_license_expired": "  A licença deste endereço de e-mail expirou. Pode renová-la no portal (inicie sessão com este endereço): {url}",
+        "trial_key_revoked": "  A chave de licença deste endereço de e-mail foi revogada. Contacte o suporte: {support}",
         "license_choice_question": "Chave de licença:",
         "license_choice_opts": "1) Tenho uma chave de licença, vou introduzi-la\n2) Sem chave? Teste gratuito de 30 dias com um código por e-mail",
         "license_prompt": "  QUORUM_LICENSE_KEY (licença e teste: {url})",
@@ -901,6 +919,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "ru": {
         "lang_name": "Русский",
         "license_format_invalid": "Это не похоже на лицензионный ключ. Он начинается с QL-, далее 32 буквы/цифры группами (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Скопируйте его из письма с лицензией.",
+        "trial_expired_buy": "  Пробный период для этого адреса электронной почты закончился. Лицензию можно купить на портале (войдите с этим адресом): {url}",
+        "trial_license_expired": "  Срок действия лицензии для этого адреса электронной почты истёк. Продлить её можно на портале (войдите с этим адресом): {url}",
+        "trial_key_revoked": "  Лицензионный ключ для этого адреса электронной почты отозван. Обратитесь в поддержку: {support}",
         "license_choice_question": "Лицензионный ключ:",
         "license_choice_opts": "1) У меня есть лицензионный ключ, введу его\n2) Нет ключа? Бесплатный 30-дневный пробный период с кодом по электронной почте",
         "license_prompt": "  QUORUM_LICENSE_KEY (лицензия и пробный период: {url})",
@@ -1038,6 +1059,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "nl": {
         "lang_name": "Nederlands",
         "license_format_invalid": "Dit lijkt geen licentiesleutel. Hij begint met QL- gevolgd door 32 letters/cijfers in groepen (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Kopieer hem uit de licentiemail.",
+        "trial_expired_buy": "  De proefperiode van dit e-mailadres is afgelopen. Je kunt een licentie kopen op het portaal (log in met dit adres): {url}",
+        "trial_license_expired": "  De licentie van dit e-mailadres is verlopen. Je kunt deze verlengen op het portaal (log in met dit adres): {url}",
+        "trial_key_revoked": "  De licentiesleutel van dit e-mailadres is ingetrokken. Neem contact op met support: {support}",
         "license_choice_question": "Licentiesleutel:",
         "license_choice_opts": "1) Ik heb een licentiesleutel, ik voer hem in\n2) Geen sleutel? Gratis proefperiode van 30 dagen met een e-mailcode",
         "license_prompt": "  QUORUM_LICENSE_KEY (licentie en proefperiode: {url})",
@@ -1175,6 +1199,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "pl": {
         "lang_name": "Polski",
         "license_format_invalid": "To nie wygląda na klucz licencyjny. Zaczyna się od QL-, potem 32 litery/cyfry w grupach (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Skopiuj go z e-maila z licencją.",
+        "trial_expired_buy": "  Okres próbny dla tego adresu e-mail się zakończył. Licencję kupisz w portalu (zaloguj się tym adresem): {url}",
+        "trial_license_expired": "  Licencja dla tego adresu e-mail wygasła. Odnowisz ją w portalu (zaloguj się tym adresem): {url}",
+        "trial_key_revoked": "  Klucz licencyjny dla tego adresu e-mail został unieważniony. Skontaktuj się z pomocą techniczną: {support}",
         "license_choice_question": "Klucz licencyjny:",
         "license_choice_opts": "1) Mam klucz licencyjny, wpiszę go\n2) Nie masz klucza? Darmowy 30-dniowy okres próbny z kodem e-mail",
         "license_prompt": "  QUORUM_LICENSE_KEY (licencja i okres próbny: {url})",
@@ -1312,6 +1339,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "uk": {
         "lang_name": "Українська",
         "license_format_invalid": "Це не схоже на ліцензійний ключ. Він починається з QL-, далі 32 літери/цифри групами (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Скопіюйте його з листа з ліцензією.",
+        "trial_expired_buy": "  Пробний період для цієї адреси електронної пошти закінчився. Ліцензію можна купити на порталі (увійдіть із цією адресою): {url}",
+        "trial_license_expired": "  Термін дії ліцензії для цієї адреси електронної пошти закінчився. Продовжити її можна на порталі (увійдіть із цією адресою): {url}",
+        "trial_key_revoked": "  Ліцензійний ключ для цієї адреси електронної пошти відкликано. Зверніться до служби підтримки: {support}",
         "license_choice_question": "Ліцензійний ключ:",
         "license_choice_opts": "1) У мене є ліцензійний ключ, введу його\n2) Немає ключа? Безкоштовний 30-денний пробний період із кодом електронною поштою",
         "license_prompt": "  QUORUM_LICENSE_KEY (ліцензія і пробний період: {url})",
@@ -1449,6 +1479,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "sv": {
         "lang_name": "Svenska",
         "license_format_invalid": "Det här ser inte ut som en licensnyckel. Den börjar med QL- följt av 32 bokstäver/siffror i grupper (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Kopiera den från licensmejlet.",
+        "trial_expired_buy": "  Provperioden för den här e-postadressen har gått ut. Du kan köpa en licens på portalen (logga in med den här adressen): {url}",
+        "trial_license_expired": "  Licensen för den här e-postadressen har gått ut. Du kan förnya den på portalen (logga in med den här adressen): {url}",
+        "trial_key_revoked": "  Licensnyckeln för den här e-postadressen har återkallats. Kontakta supporten: {support}",
         "license_choice_question": "Licensnyckel:",
         "license_choice_opts": "1) Jag har en licensnyckel och anger den\n2) Ingen nyckel? Gratis 30-dagars provperiod med en e-postkod",
         "license_prompt": "  QUORUM_LICENSE_KEY (licens och provperiod: {url})",
@@ -1586,6 +1619,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "it": {
         "lang_name": "Italiano",
         "license_format_invalid": "Questa non sembra una chiave di licenza. Inizia con QL- seguito da 32 lettere/cifre a gruppi (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Copiala dall'e-mail della licenza.",
+        "trial_expired_buy": "  La prova associata a questo indirizzo e-mail è terminata. Puoi acquistare una licenza sul portale (accedi con questo indirizzo): {url}",
+        "trial_license_expired": "  La licenza associata a questo indirizzo e-mail è scaduta. Puoi rinnovarla sul portale (accedi con questo indirizzo): {url}",
+        "trial_key_revoked": "  La chiave di licenza associata a questo indirizzo e-mail è stata revocata. Contatta l'assistenza: {support}",
         "license_choice_question": "Chiave di licenza:",
         "license_choice_opts": "1) Ho una chiave di licenza, la inserisco\n2) Non hai una chiave? Prova gratuita di 30 giorni con un codice via e-mail",
         "license_prompt": "  QUORUM_LICENSE_KEY (licenza e prova: {url})",
@@ -1723,6 +1759,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "ro": {
         "lang_name": "Română",
         "license_format_invalid": "Aceasta nu pare o cheie de licență. Începe cu QL- urmat de 32 de litere/cifre în grupuri (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Copiaz-o din e-mailul cu licența.",
+        "trial_expired_buy": "  Proba pentru această adresă de e-mail s-a încheiat. Poți cumpăra o licență de pe portal (autentifică-te cu această adresă): {url}",
+        "trial_license_expired": "  Licența pentru această adresă de e-mail a expirat. O poți reînnoi pe portal (autentifică-te cu această adresă): {url}",
+        "trial_key_revoked": "  Cheia de licență pentru această adresă de e-mail a fost revocată. Contactează asistența: {support}",
         "license_choice_question": "Cheie de licență:",
         "license_choice_opts": "1) Am o cheie de licență, o introduc\n2) Nu ai cheie? Probă gratuită de 30 de zile cu un cod prin e-mail",
         "license_prompt": "  QUORUM_LICENSE_KEY (licență și probă: {url})",
@@ -1860,6 +1899,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "cs": {
         "lang_name": "Čeština",
         "license_format_invalid": "Tohle nevypadá jako licenční klíč. Začíná QL- a pokračuje 32 písmeny/číslicemi ve skupinách (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Zkopírujte ho z licenčního e-mailu.",
+        "trial_expired_buy": "  Zkušební verze pro tuto e-mailovou adresu skončila. Licenci si můžete koupit na portálu (přihlaste se touto adresou): {url}",
+        "trial_license_expired": "  Platnost licence pro tuto e-mailovou adresu vypršela. Obnovit ji můžete na portálu (přihlaste se touto adresou): {url}",
+        "trial_key_revoked": "  Licenční klíč pro tuto e-mailovou adresu byl zneplatněn. Obraťte se na podporu: {support}",
         "license_choice_question": "Licenční klíč:",
         "license_choice_opts": "1) Mám licenční klíč, zadám ho\n2) Nemáte klíč? Bezplatná 30denní zkušební verze s kódem z e-mailu",
         "license_prompt": "  QUORUM_LICENSE_KEY (licence a zkušební verze: {url})",
@@ -1997,6 +2039,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "sk": {
         "lang_name": "Slovenčina",
         "license_format_invalid": "Toto nevyzerá ako licenčný kľúč. Začína QL- a pokračuje 32 písmenami/číslicami v skupinách (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Skopírujte ho z licenčného e-mailu.",
+        "trial_expired_buy": "  Skúšobná verzia pre túto e-mailovú adresu sa skončila. Licenciu si môžete kúpiť na portáli (prihláste sa touto adresou): {url}",
+        "trial_license_expired": "  Platnosť licencie pre túto e-mailovú adresu vypršala. Obnoviť ju môžete na portáli (prihláste sa touto adresou): {url}",
+        "trial_key_revoked": "  Licenčný kľúč pre túto e-mailovú adresu bol zneplatnený. Obráťte sa na podporu: {support}",
         "license_choice_question": "Licenčný kľúč:",
         "license_choice_opts": "1) Mám licenčný kľúč, zadám ho\n2) Nemáte kľúč? Bezplatná 30-dňová skúšobná verzia s kódom z e-mailu",
         "license_prompt": "  QUORUM_LICENSE_KEY (licencia a skúšobná verzia: {url})",
@@ -2134,6 +2179,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "bg": {
         "lang_name": "Български",
         "license_format_invalid": "Това не прилича на лицензионен ключ. Започва с QL-, следвано от 32 букви/цифри на групи (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Копирайте го от имейла с лиценза.",
+        "trial_expired_buy": "  Пробният период за този имейл адрес е изтекъл. Можете да купите лиценз от портала (влезте с този адрес): {url}",
+        "trial_license_expired": "  Лицензът за този имейл адрес е изтекъл. Можете да го подновите в портала (влезте с този адрес): {url}",
+        "trial_key_revoked": "  Лицензният ключ за този имейл адрес е отменен. Свържете се с поддръжката: {support}",
         "license_choice_question": "Лицензионен ключ:",
         "license_choice_opts": "1) Имам лицензионен ключ, ще го въведа\n2) Нямате ключ? Безплатен 30-дневен пробен период с код по имейл",
         "license_prompt": "  QUORUM_LICENSE_KEY (лиценз и пробен период: {url})",
@@ -2271,6 +2319,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "hr": {
         "lang_name": "Hrvatski",
         "license_format_invalid": "Ovo ne izgleda kao licencni ključ. Počinje s QL-, a slijede 32 slova/znamenke u skupinama (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Kopirajte ga iz licencne e-pošte.",
+        "trial_expired_buy": "  Proba za ovu adresu e-pošte je istekla. Licencu možete kupiti na portalu (prijavite se ovom adresom): {url}",
+        "trial_license_expired": "  Licenca za ovu adresu e-pošte je istekla. Možete je obnoviti na portalu (prijavite se ovom adresom): {url}",
+        "trial_key_revoked": "  Licencni ključ za ovu adresu e-pošte je opozvan. Obratite se podršci: {support}",
         "license_choice_question": "Licencni ključ:",
         "license_choice_opts": "1) Imam licencni ključ, unijet ću ga\n2) Nemate ključ? Besplatna 30-dnevna proba s kodom e-poštom",
         "license_prompt": "  QUORUM_LICENSE_KEY (licenca i proba: {url})",
@@ -2408,6 +2459,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "sl": {
         "lang_name": "Slovenščina",
         "license_format_invalid": "To ni videti kot licenčni ključ. Začne se s QL-, sledi 32 črk/števk v skupinah (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Kopirajte ga iz licenčnega e-sporočila.",
+        "trial_expired_buy": "  Preizkus za ta e-poštni naslov je potekel. Licenco lahko kupite na portalu (prijavite se s tem naslovom): {url}",
+        "trial_license_expired": "  Licenca za ta e-poštni naslov je potekla. Podaljšate jo lahko na portalu (prijavite se s tem naslovom): {url}",
+        "trial_key_revoked": "  Licenčni ključ za ta e-poštni naslov je bil preklican. Obrnite se na podporo: {support}",
         "license_choice_question": "Licenčni ključ:",
         "license_choice_opts": "1) Imam licenčni ključ, vnesem ga\n2) Nimate ključa? Brezplačen 30-dnevni preizkus s kodo po e-pošti",
         "license_prompt": "  QUORUM_LICENSE_KEY (licenca in preizkus: {url})",
@@ -2545,6 +2599,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "el": {
         "lang_name": "Ελληνικά",
         "license_format_invalid": "Αυτό δεν μοιάζει με κλειδί άδειας. Ξεκινά με QL- και ακολουθούν 32 γράμματα/ψηφία σε ομάδες (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Αντιγράψτε το από το email της άδειας.",
+        "trial_expired_buy": "  Η δοκιμή για αυτήν τη διεύθυνση email έχει λήξει. Μπορείτε να αγοράσετε άδεια από την πύλη (συνδεθείτε με αυτήν τη διεύθυνση): {url}",
+        "trial_license_expired": "  Η άδεια για αυτήν τη διεύθυνση email έχει λήξει. Μπορείτε να την ανανεώσετε στην πύλη (συνδεθείτε με αυτήν τη διεύθυνση): {url}",
+        "trial_key_revoked": "  Το κλειδί άδειας για αυτήν τη διεύθυνση email έχει ανακληθεί. Επικοινωνήστε με την υποστήριξη: {support}",
         "license_choice_question": "Κλειδί άδειας:",
         "license_choice_opts": "1) Έχω κλειδί άδειας, θα το εισαγάγω\n2) Δεν έχετε κλειδί; Δωρεάν δοκιμή 30 ημερών με κωδικό μέσω email",
         "license_prompt": "  QUORUM_LICENSE_KEY (άδεια και δοκιμή: {url})",
@@ -2682,6 +2739,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "da": {
         "lang_name": "Dansk",
         "license_format_invalid": "Det ligner ikke en licensnøgle. Den starter med QL- efterfulgt af 32 bogstaver/cifre i grupper (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Kopiér den fra licensmailen.",
+        "trial_expired_buy": "  Prøven for denne e-mailadresse er udløbet. Du kan købe en licens på portalen (log ind med denne adresse): {url}",
+        "trial_license_expired": "  Licensen for denne e-mailadresse er udløbet. Du kan forny den på portalen (log ind med denne adresse): {url}",
+        "trial_key_revoked": "  Licensnøglen for denne e-mailadresse er blevet tilbagekaldt. Kontakt supporten: {support}",
         "license_choice_question": "Licensnøgle:",
         "license_choice_opts": "1) Jeg har en licensnøgle og indtaster den\n2) Ingen nøgle? Gratis 30-dages prøve med en e-mailkode",
         "license_prompt": "  QUORUM_LICENSE_KEY (licens og prøve: {url})",
@@ -2819,6 +2879,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "fi": {
         "lang_name": "Suomi",
         "license_format_invalid": "Tämä ei näytä lisenssiavaimelta. Se alkaa QL- ja jatkuu 32 kirjaimella/numerolla ryhmissä (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Kopioi se lisenssisähköpostista.",
+        "trial_expired_buy": "  Tämän sähköpostiosoitteen kokeilu on päättynyt. Voit ostaa lisenssin portaalista (kirjaudu tällä osoitteella): {url}",
+        "trial_license_expired": "  Tämän sähköpostiosoitteen lisenssi on vanhentunut. Voit uusia sen portaalissa (kirjaudu tällä osoitteella): {url}",
+        "trial_key_revoked": "  Tämän sähköpostiosoitteen lisenssiavain on peruutettu. Ota yhteyttä tukeen: {support}",
         "license_choice_question": "Lisenssiavain:",
         "license_choice_opts": "1) Minulla on lisenssiavain, syötän sen\n2) Ei avainta? Ilmainen 30 päivän kokeilu sähköpostikoodilla",
         "license_prompt": "  QUORUM_LICENSE_KEY (lisenssi ja kokeilu: {url})",
@@ -2956,6 +3019,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "lt": {
         "lang_name": "Lietuvių",
         "license_format_invalid": "Tai nepanašu į licencijos raktą. Jis prasideda QL-, toliau 32 raidės/skaitmenys grupėmis (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Nukopijuokite jį iš licencijos el. laiško.",
+        "trial_expired_buy": "  Šio el. pašto adreso bandymas baigėsi. Licenciją galite įsigyti portale (prisijunkite šiuo adresu): {url}",
+        "trial_license_expired": "  Šio el. pašto adreso licencijos galiojimas baigėsi. Pratęsti ją galite portale (prisijunkite šiuo adresu): {url}",
+        "trial_key_revoked": "  Šio el. pašto adreso licencijos raktas atšauktas. Kreipkitės į pagalbos tarnybą: {support}",
         "license_choice_question": "Licencijos raktas:",
         "license_choice_opts": "1) Turiu licencijos raktą, įvesiu jį\n2) Neturite rakto? Nemokamas 30 dienų bandymas su el. pašto kodu",
         "license_prompt": "  QUORUM_LICENSE_KEY (licencija ir bandymas: {url})",
@@ -3093,6 +3159,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "lv": {
         "lang_name": "Latviešu",
         "license_format_invalid": "Tas neizskatās pēc licences atslēgas. Tā sākas ar QL-, tad 32 burti/cipari grupās (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Nokopējiet to no licences e-pasta.",
+        "trial_expired_buy": "  Šīs e-pasta adreses izmēģinājums ir beidzies. Licenci varat iegādāties portālā (piesakieties ar šo adresi): {url}",
+        "trial_license_expired": "  Šīs e-pasta adreses licences termiņš ir beidzies. Atjaunot to varat portālā (piesakieties ar šo adresi): {url}",
+        "trial_key_revoked": "  Šīs e-pasta adreses licences atslēga ir atsaukta. Sazinieties ar atbalsta dienestu: {support}",
         "license_choice_question": "Licences atslēga:",
         "license_choice_opts": "1) Man ir licences atslēga, ievadīšu to\n2) Nav atslēgas? Bezmaksas 30 dienu izmēģinājums ar e-pasta kodu",
         "license_prompt": "  QUORUM_LICENSE_KEY (licence un izmēģinājums: {url})",
@@ -3230,6 +3299,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "et": {
         "lang_name": "Eesti",
         "license_format_invalid": "See ei näe välja nagu litsentsivõti. See algab QL- ja jätkub 32 tähe/numbriga rühmadena (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Kopeerige see litsentsi e-kirjast.",
+        "trial_expired_buy": "  Selle e-posti aadressi prooviperiood on lõppenud. Litsentsi saate osta portaalist (logige sisse selle aadressiga): {url}",
+        "trial_license_expired": "  Selle e-posti aadressi litsents on aegunud. Saate seda pikendada portaalis (logige sisse selle aadressiga): {url}",
+        "trial_key_revoked": "  Selle e-posti aadressi litsentsivõti on tühistatud. Võtke ühendust kasutajatoega: {support}",
         "license_choice_question": "Litsentsivõti:",
         "license_choice_opts": "1) Mul on litsentsivõti, sisestan selle\n2) Võtit pole? Tasuta 30-päevane prooviperiood e-posti koodiga",
         "license_prompt": "  QUORUM_LICENSE_KEY (litsents ja prooviperiood: {url})",
@@ -3367,6 +3439,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "ga": {
         "lang_name": "Gaeilge",
         "license_format_invalid": "Ní cosúil é seo le heochair cheadúnais. Tosaíonn sí le QL- agus 32 litir/digit i ngrúpaí ina dhiaidh (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Cóipeáil í ón ríomhphost ceadúnais.",
+        "trial_expired_buy": "  Tá deireadh leis an triail don seoladh ríomhphoist seo. Is féidir leat ceadúnas a cheannach ar an tairseach (logáil isteach leis an seoladh seo): {url}",
+        "trial_license_expired": "  Tá an ceadúnas don seoladh ríomhphoist seo imithe in éag. Is féidir leat é a athnuachan ar an tairseach (logáil isteach leis an seoladh seo): {url}",
+        "trial_key_revoked": "  Cúlghaireadh an eochair cheadúnais don seoladh ríomhphoist seo. Déan teagmháil leis an tacaíocht: {support}",
         "license_choice_question": "Eochair cheadúnais:",
         "license_choice_opts": "1) Tá eochair cheadúnais agam, cuirfidh mé isteach í\n2) Gan eochair? Triail saor in aisce 30 lá le cód ríomhphoist",
         "license_prompt": "  QUORUM_LICENSE_KEY (ceadúnas agus triail: {url})",
@@ -3504,6 +3579,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "mt": {
         "lang_name": "Malti",
         "license_format_invalid": "Din ma tidhirx ċavetta tal-liċenzja. Tibda b'QL- u wara jkun hemm 32 ittra/ċifra fi gruppi (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Ikkopjaha mill-email tal-liċenzja.",
+        "trial_expired_buy": "  Il-prova għal dan l-indirizz tal-email intemmet. Tista' tixtri liċenzja fuq il-portal (idħol b'dan l-indirizz): {url}",
+        "trial_license_expired": "  Il-liċenzja għal dan l-indirizz tal-email skadiet. Tista' ġġeddidha fuq il-portal (idħol b'dan l-indirizz): {url}",
+        "trial_key_revoked": "  Iċ-ċavetta tal-liċenzja għal dan l-indirizz tal-email ġiet irrevokata. Ikkuntattja l-appoġġ: {support}",
         "license_choice_question": "Ċavetta tal-liċenzja:",
         "license_choice_opts": "1) Għandi ċavetta tal-liċenzja, se ndaħħalha\n2) M'għandekx ċavetta? Prova b'xejn ta' 30 jum b'kodiċi bl-email",
         "license_prompt": "  QUORUM_LICENSE_KEY (liċenzja u prova: {url})",
@@ -3641,6 +3719,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "no": {
         "lang_name": "Norsk",
         "license_format_invalid": "Dette ser ikke ut som en lisensnøkkel. Den begynner med QL- etterfulgt av 32 bokstaver/sifre i grupper (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Kopier den fra lisens-e-posten.",
+        "trial_expired_buy": "  Prøveperioden for denne e-postadressen er utløpt. Du kan kjøpe en lisens på portalen (logg inn med denne adressen): {url}",
+        "trial_license_expired": "  Lisensen for denne e-postadressen er utløpt. Du kan fornye den på portalen (logg inn med denne adressen): {url}",
+        "trial_key_revoked": "  Lisensnøkkelen for denne e-postadressen er tilbakekalt. Kontakt kundestøtte: {support}",
         "license_choice_question": "Lisensnøkkel:",
         "license_choice_opts": "1) Jeg har en lisensnøkkel og skriver den inn\n2) Ingen nøkkel? Gratis 30-dagers prøveperiode med en e-postkode",
         "license_prompt": "  QUORUM_LICENSE_KEY (lisens og prøveperiode: {url})",
@@ -3778,6 +3859,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "sr": {
         "lang_name": "Српски",
         "license_format_invalid": "Ово не изгледа као лиценцни кључ. Почиње са QL-, затим 32 слова/цифре у групама (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Копирајте га из лиценцне е-поруке.",
+        "trial_expired_buy": "  Проба за ову адресу е-поште је истекла. Лиценцу можете купити на порталу (пријавите се овом адресом): {url}",
+        "trial_license_expired": "  Лиценца за ову адресу е-поште је истекла. Можете је обновити на порталу (пријавите се овом адресом): {url}",
+        "trial_key_revoked": "  Лиценцни кључ за ову адресу е-поште је опозван. Обратите се подршци: {support}",
         "license_choice_question": "Лиценцни кључ:",
         "license_choice_opts": "1) Имам лиценцни кључ, унећу га\n2) Немате кључ? Бесплатна 30-дневна проба са кодом путем е-поште",
         "license_prompt": "  QUORUM_LICENSE_KEY (лиценца и проба: {url})",
@@ -3915,6 +3999,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "tr": {
         "lang_name": "Türkçe",
         "license_format_invalid": "Bu bir lisans anahtarına benzemiyor. QL- ile başlar ve ardından gruplar halinde 32 harf/rakam gelir (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Lisans e-postasından kopyalayın.",
+        "trial_expired_buy": "  Bu e-posta adresinin deneme süresi doldu. Portaldan lisans satın alabilirsiniz (bu adresle giriş yapın): {url}",
+        "trial_license_expired": "  Bu e-posta adresinin lisans süresi doldu. Portaldan yenileyebilirsiniz (bu adresle giriş yapın): {url}",
+        "trial_key_revoked": "  Bu e-posta adresinin lisans anahtarı iptal edildi. Lütfen destek ekibiyle iletişime geçin: {support}",
         "license_choice_question": "Lisans anahtarı:",
         "license_choice_opts": "1) Lisans anahtarım var, gireceğim\n2) Anahtarınız yok mu? E-posta koduyla ücretsiz 30 günlük deneme",
         "license_prompt": "  QUORUM_LICENSE_KEY (lisans ve deneme: {url})",
@@ -4052,6 +4139,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "ja": {
         "lang_name": "日本語",
         "license_format_invalid": "ライセンスキーの形式ではありません。QL- で始まり、続いて 32 文字の英数字がグループで並びます（QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX）。ライセンスのメールからコピーしてください。",
+        "trial_expired_buy": "  このメールアドレスのトライアルは終了しました。ライセンスはポータルで購入できます（このアドレスでログイン）：{url}",
+        "trial_license_expired": "  このメールアドレスのライセンスは有効期限が切れています。ポータルで更新できます（このアドレスでログイン）：{url}",
+        "trial_key_revoked": "  このメールアドレスのライセンスキーは取り消されています。サポートにお問い合わせください：{support}",
         "license_choice_question": "ライセンスキー：",
         "license_choice_opts": "1) ライセンスキーを持っているので入力する\n2) キーがない場合：メールのコードで 30 日間の無料トライアル",
         "license_prompt": "  QUORUM_LICENSE_KEY（ライセンスとトライアル：{url}）",
@@ -4189,6 +4279,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "zh": {
         "lang_name": "中文",
         "license_format_invalid": "这看起来不像许可证密钥。它以 QL- 开头，后面是分组的 32 个字母/数字（QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX）。请从许可证邮件中复制。",
+        "trial_expired_buy": "  此电子邮件地址的试用已结束。您可以在门户购买许可证（使用此地址登录）：{url}",
+        "trial_license_expired": "  此电子邮件地址的许可证已过期。您可以在门户续订（使用此地址登录）：{url}",
+        "trial_key_revoked": "  此电子邮件地址的许可证密钥已被吊销。请联系支持：{support}",
         "license_choice_question": "许可证密钥：",
         "license_choice_opts": "1) 我有许可证密钥，现在输入\n2) 没有密钥？通过邮件验证码获取 30 天免费试用",
         "license_prompt": "  QUORUM_LICENSE_KEY（许可证和试用：{url}）",
@@ -4326,6 +4419,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "ko": {
         "lang_name": "한국어",
         "license_format_invalid": "라이선스 키 형식이 아닙니다. QL-로 시작하고 그 뒤에 32자의 영문/숫자가 그룹으로 이어집니다(QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). 라이선스 이메일에서 복사하세요.",
+        "trial_expired_buy": "  이 이메일 주소의 체험이 종료되었습니다. 포털에서 라이선스를 구매할 수 있습니다(이 주소로 로그인): {url}",
+        "trial_license_expired": "  이 이메일 주소의 라이선스가 만료되었습니다. 포털에서 갱신할 수 있습니다(이 주소로 로그인): {url}",
+        "trial_key_revoked": "  이 이메일 주소의 라이선스 키가 취소되었습니다. 지원팀에 문의하세요: {support}",
         "license_choice_question": "라이선스 키:",
         "license_choice_opts": "1) 라이선스 키가 있어 입력하겠습니다\n2) 키가 없나요? 이메일 코드로 30일 무료 체험",
         "license_prompt": "  QUORUM_LICENSE_KEY (라이선스 및 체험: {url})",
@@ -4463,6 +4559,9 @@ LANGS: Dict[str, Dict[str, str]] = {
     "sw": {
         "lang_name": "Kiswahili",
         "license_format_invalid": "Hii haionekani kama ufunguo wa leseni. Huanza na QL- kisha herufi/tarakimu 32 katika vikundi (QL-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX). Inakili kutoka kwenye barua pepe ya leseni.",
+        "trial_expired_buy": "  Jaribio la anwani hii ya barua pepe limekwisha. Unaweza kununua leseni kwenye tovuti ya leseni (ingia kwa anwani hii): {url}",
+        "trial_license_expired": "  Leseni ya anwani hii ya barua pepe imeisha muda. Unaweza kuihuisha kwenye tovuti ya leseni (ingia kwa anwani hii): {url}",
+        "trial_key_revoked": "  Ufunguo wa leseni wa anwani hii ya barua pepe umebatilishwa. Wasiliana na usaidizi: {support}",
         "license_choice_question": "Ufunguo wa leseni:",
         "license_choice_opts": "1) Nina ufunguo wa leseni, nitauingiza\n2) Huna ufunguo? Jaribio la bure la siku 30 kwa msimbo wa barua pepe",
         "license_prompt": "  QUORUM_LICENSE_KEY (leseni na jaribio: {url})",
@@ -5114,7 +5213,7 @@ MODULES = [
 
 COMPOSE_FILES: Dict[str, str] = {
     'auth/compose.yml': '# Auth service (Keycloak SSO)\n# Csak AUTH_MODE=sso esetén kell elindítani.\n#\n# Első indítás után:\n#   1. Nyisd meg: http://localhost:${KEYCLOAK_ADMIN_PORT:-8180}/\n#   2. Jelentkezz be: admin / ${KEYCLOAK_ADMIN_PASSWORD}\n#   3. Hozz létre egy Realm-et: "quorum"\n#   4. Hozz létre egy Client-et: "quorum-orchestrator" (Confidential, Authorization Code + Bearer)\n#   5. Hozz létre felhasználókat és szerepköröket (realm roles)\n#\n# Az orchestrator a `quorum-net`-en éri el: http://keycloak:8080\n\nservices:\n  keycloak:\n    image: quay.io/keycloak/keycloak:26.6.2\n    container_name: quorum-keycloak\n    command: start-dev\n    env_file: ../.env\n    environment:\n      - KC_DB=postgres\n      - KC_DB_URL=jdbc:postgresql://postgres:5432/quorum\n      - KC_DB_SCHEMA=keycloak\n      - KC_DB_USERNAME=quorum\n      - KC_DB_PASSWORD=${POSTGRES_PASSWORD:-quorum}\n      - KC_HOSTNAME=localhost\n      - KC_HOSTNAME_PORT=${KEYCLOAK_ADMIN_PORT:-8180}\n      - KC_HTTP_PORT=8080\n      - KEYCLOAK_ADMIN=${KEYCLOAK_ADMIN_USER:-admin}\n      - KEYCLOAK_ADMIN_PASSWORD=${KEYCLOAK_ADMIN_PASSWORD:-changeme}\n      - TZ=Europe/Budapest\n    ports:\n      - "127.0.0.1:${KEYCLOAK_ADMIN_PORT:-8180}:8080"\n    networks:\n      - quorum-net\n    restart: unless-stopped\n    profiles:\n      - auth\n\nnetworks:\n  quorum-net:\n    external: true\n',
-    'orchestrator/compose.yml': '# Orchestrator\n# LangGraph + FastAPI orchestrator.\n# Tipikus indítás (az összes aktív réteggel):\n#   docker compose --profile orchestrator --profile memory --profile mcp up\n\nservices:\n  orchestrator:\n    image: fulopjozsef86/quorum-orchestrator:0.40.8\n    container_name: quorum-orchestrator\n    env_file:\n      - ../.env\n    environment:\n      - TZ=Europe/Budapest\n      - QDRANT_URL=http://memory:6333\n      - POSTGRES_DSN=postgresql://quorum:${POSTGRES_PASSWORD:-quorum}@postgres:5432/quorum\n      # STT/TTS Wyoming backend, a mic-stack Whisper/Piper service-eit hívja\n      # (stt-tts profil). A service-nevek a quorum-net-en oldódnak fel.\n      - WHISPER_WYOMING_HOST=${WHISPER_WYOMING_HOST:-whisper}\n      - WHISPER_WYOMING_PORT=${WHISPER_WYOMING_PORT:-10300}\n      - PIPER_WYOMING_HOST=${PIPER_WYOMING_HOST:-piper}\n      - PIPER_WYOMING_PORT=${PIPER_WYOMING_PORT:-10200}\n    extra_hosts:\n      # Linux-on a host eléréséhez kell, Ollama (LLM) a host-on fut.\n      - "host.docker.internal:host-gateway"\n    volumes:\n      - ../data/orchestrator/agents.yaml:/app/agents.yaml\n      - ../data/orchestrator/mcps.yaml:/app/mcps.yaml\n      - ../data/orchestrator/heartbeat.yaml:/app/heartbeat.yaml\n      - ../data/orchestrator/providers.yaml:/app/providers.yaml\n      - ../data/orchestrator/notifications.yaml:/app/notifications.yaml\n      - ../data/orchestrator/webhooks.yaml:/app/webhooks.yaml\n      # Licence állapot (75. fázis), offline grace period + gép-lenyomat só\n      - ../data/orchestrator/license:/app/license_state\n      # Frissítésjelzés (101a): installed.json (a telepítő írja) + release_state.json (az orchestrator)\n      - ../data/orchestrator/release:/app/release_state\n      - ../data/skills:/app/skills\n      - ../data/knowledge:/app/knowledge_docs\n      - ../data/workspace:/app/workspace\n    depends_on:\n      postgres:\n        condition: service_healthy\n    ports:\n      - "127.0.0.1:${ORCHESTRATOR_PORT:-8000}:8000"\n    networks:\n      - quorum-net\n    restart: unless-stopped\n    profiles:\n      - orchestrator\n\nnetworks:\n  quorum-net:\n    external: true\n',
+    'orchestrator/compose.yml': '# Orchestrator\n# LangGraph + FastAPI orchestrator.\n# Tipikus indítás (az összes aktív réteggel):\n#   docker compose --profile orchestrator --profile memory --profile mcp up\n\nservices:\n  orchestrator:\n    image: fulopjozsef86/quorum-orchestrator:0.40.9\n    container_name: quorum-orchestrator\n    env_file:\n      - ../.env\n    environment:\n      - TZ=Europe/Budapest\n      - QDRANT_URL=http://memory:6333\n      - POSTGRES_DSN=postgresql://quorum:${POSTGRES_PASSWORD:-quorum}@postgres:5432/quorum\n      # STT/TTS Wyoming backend, a mic-stack Whisper/Piper service-eit hívja\n      # (stt-tts profil). A service-nevek a quorum-net-en oldódnak fel.\n      - WHISPER_WYOMING_HOST=${WHISPER_WYOMING_HOST:-whisper}\n      - WHISPER_WYOMING_PORT=${WHISPER_WYOMING_PORT:-10300}\n      - PIPER_WYOMING_HOST=${PIPER_WYOMING_HOST:-piper}\n      - PIPER_WYOMING_PORT=${PIPER_WYOMING_PORT:-10200}\n    extra_hosts:\n      # Linux-on a host eléréséhez kell, Ollama (LLM) a host-on fut.\n      - "host.docker.internal:host-gateway"\n    volumes:\n      - ../data/orchestrator/agents.yaml:/app/agents.yaml\n      - ../data/orchestrator/mcps.yaml:/app/mcps.yaml\n      - ../data/orchestrator/heartbeat.yaml:/app/heartbeat.yaml\n      - ../data/orchestrator/providers.yaml:/app/providers.yaml\n      - ../data/orchestrator/notifications.yaml:/app/notifications.yaml\n      - ../data/orchestrator/webhooks.yaml:/app/webhooks.yaml\n      # Licence állapot (75. fázis), offline grace period + gép-lenyomat só\n      - ../data/orchestrator/license:/app/license_state\n      # Frissítésjelzés (101a): installed.json (a telepítő írja) + release_state.json (az orchestrator)\n      - ../data/orchestrator/release:/app/release_state\n      - ../data/skills:/app/skills\n      - ../data/knowledge:/app/knowledge_docs\n      - ../data/workspace:/app/workspace\n    depends_on:\n      postgres:\n        condition: service_healthy\n    ports:\n      - "127.0.0.1:${ORCHESTRATOR_PORT:-8000}:8000"\n    networks:\n      - quorum-net\n    restart: unless-stopped\n    profiles:\n      - orchestrator\n\nnetworks:\n  quorum-net:\n    external: true\n',
     'memory/compose.yml': '# Memória layer\n# Qdrant hivatalos image, perzisztens bind mount ../data/qdrant alá (projekt gyökér).\n# Az orchestrator a `memory:6333` HTTP endpointon éri el a `quorum-net`-en.\n\nservices:\n  memory:\n    image: qdrant/qdrant:v1.18.0\n    container_name: quorum-memory\n    environment:\n      - TZ=Europe/Budapest\n    ports:\n      - "127.0.0.1:${QDRANT_HTTP_PORT:-6333}:6333"  # HTTP REST API (localhost only)\n    volumes:\n      - ../data/qdrant:/qdrant/storage\n    networks:\n      - quorum-net\n    restart: unless-stopped\n    profiles:\n      - memory\n\nnetworks:\n  quorum-net:\n    external: true\n',
     'memory/graph/compose.yml': '# Knowledge Graph layer\n# FalkorDB: Redis-compatible graph database, port 6379.\n# Az orchestrator a `graph:6379` címen éri el a `quorum-net`-en.\n\nservices:\n  graph:\n    image: falkordb/falkordb:v4.18.7\n    container_name: quorum-graph\n    command: --appendonly yes --save 60 1\n    environment:\n      - TZ=Europe/Budapest\n    ports:\n      - "127.0.0.1:${FALKORDB_PORT:-6380}:6379"\n    volumes:\n      - ../../data/falkordb:/data\n    networks:\n      - quorum-net\n    restart: unless-stopped\n    profiles:\n      - graph\n\nnetworks:\n  quorum-net:\n    external: true\n',
     'mcps/hu-tools/compose.yml': '# hu-tools MCP\n# FastMCP szerver, Streamable HTTP transport, port 4300, endpoint `/mcp/`.\n# Önállóan is fut (`docker compose up`), de a `quorum-net` external network\n# léte feltétele, a host-on egyszer kell:\n#   docker network create quorum-net\n# Az orchestrator a network alias-on éri el: http://hu-tools:4300/mcp/\n# Az alias garantálja, hogy a hostname bármely compose projektből feloldható\n# (service-névfelbontás csak azonos projekten belül működik).\n\nservices:\n  hu-tools:\n    image: fulopjozsef86/quorum-hu-tools:0.1.2\n    container_name: quorum-hu-tools\n    environment:\n      MCP_HOST: "0.0.0.0"\n      MCP_PORT: "4300"\n      TZ: "Europe/Budapest"\n    ports:\n      - "127.0.0.1:${HU_TOOLS_PORT:-4300}:4300"\n    networks:\n      quorum-net:\n        aliases:\n          - hu-tools\n    restart: unless-stopped\n    healthcheck:\n      test: ["CMD-SHELL", "curl -s -o /dev/null -w \'%{http_code}\' http://localhost:4300/mcp/ | grep -qE \'^[234]\'"]\n      interval: 30s\n      timeout: 10s\n      retries: 3\n    profiles:\n      - mcp\n\nnetworks:\n  quorum-net:\n    external: true\n',
@@ -5124,10 +5223,10 @@ COMPOSE_FILES: Dict[str, str] = {
     'mcps/global-news/compose.yml': 'services:\n  global-news:\n    image: fulopjozsef86/quorum-global-news:0.4.3\n    container_name: quorum-global-news\n    env_file: ../../.env\n    environment:\n      GLOBAL_NEWS_PORT: "4308"\n      MCP_HOST: "0.0.0.0"\n    ports:\n      - "127.0.0.1:${GLOBAL_NEWS_PORT:-4308}:4308"\n    networks:\n      quorum-net:\n        aliases:\n          - global-news\n    restart: unless-stopped\n    healthcheck:\n      test: ["CMD-SHELL", "curl -s -o /dev/null -w \'%{http_code}\' http://localhost:4308/mcp/ | grep -qE \'^[234]\'"]\n      interval: 30s\n      timeout: 10s\n      retries: 3\n    profiles:\n      - global-news\n\nnetworks:\n  quorum-net:\n    external: true\n',
     'mcps/lean/compose.yml': '# lean, Lean 4 proof-checking MCP (83. fázis)\n# Az orchestrator éri el: http://lean:4309/mcp\n#\n# A Lean toolchain nehéz (~1,5 GB), a proof-ellenőrzés CPU/memória-igényes\n# (a Mathlib-build OOM-olhat). Ezért:\n#  - dedikált MCP (nem az orchestrator-image-ben),\n#  - konténer-szintű erőforrás-plafon, .env-ből BŐVÍTHETŐEN.\n#\n# Egyben az `mcp` 2.x migráció pilotja (a szerver a 2.x API-t használja).\n\nservices:\n  lean:\n    image: fulopjozsef86/quorum-lean:0.1.1\n    container_name: quorum-lean\n    env_file: ../../.env\n    environment:\n      MCP_HOST: "0.0.0.0"\n      LEAN_MCP_PORT: "4309"\n      LEAN_MCP_WORKDIR: "/workspace"\n    volumes:\n      - ../../data/lean:/workspace\n    ports:\n      - "127.0.0.1:${LEAN_MCP_PORT:-4309}:4309"\n    # Erőforrás-plafon a Mathlib-OOM ellen; .env-ből felvihető, ha kell.\n    mem_limit: ${LEAN_MCP_MEM_LIMIT:-2g}\n    cpus: ${LEAN_MCP_CPUS:-2}\n    networks:\n      quorum-net:\n        aliases:\n          - lean\n    restart: unless-stopped\n    healthcheck:\n      test: ["CMD-SHELL", "curl -s -o /dev/null -w \'%{http_code}\' http://localhost:4309/mcp | grep -qE \'^[234]\'"]\n      interval: 30s\n      timeout: 10s\n      retries: 3\n    profiles:\n      - lean\n\nnetworks:\n  quorum-net:\n    external: true\n',
     'postgres/compose.yml': 'services:\n  postgres:\n    image: postgres:17-alpine\n    container_name: quorum-postgres\n    env_file:\n      - ../.env\n    environment:\n      - POSTGRES_DB=quorum\n      - POSTGRES_USER=quorum\n      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-quorum}\n      - TZ=Europe/Budapest\n    volumes:\n      - ../data/postgres:/var/lib/postgresql/data\n      - ./init:/docker-entrypoint-initdb.d\n    ports:\n      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"\n    networks:\n      - quorum-net\n    healthcheck:\n      test: ["CMD-SHELL", "pg_isready -U quorum -d quorum"]\n      interval: 5s\n      timeout: 5s\n      retries: 10\n    restart: unless-stopped\n    profiles:\n      - postgres\n      - orchestrator\n\nnetworks:\n  quorum-net:\n    external: true\n',
-    'bridges/bridge/compose.yml': '# Bridge (101b. fázis): az összes chat-bridge egy konténerben (Telegram, Slack, Discord, …).\n# A mic külön marad (bridges/mic).\n#\n# Melyik adapter fusson (101c): a GUI Beállítások → Csatornák fülén bekapcsoltak (az\n# orchestrator adja, a titkokkal együtt, a service tokennel). Amíg ott nincs beállítás,\n# a régi mód él: a BRIDGES env, ennek hiányában a COMPOSE_PROFILES bridge-profiljai.\n# Egy adapter, amelynek hiányzik a tokenje, nem indul el, a /health kiírja, mi hiányzik.\n#\n# A régi bridge-konténerek nevei (telegram, discord, …) aliasként és a régi portjaik\n# (5270–5277) is élnek, így a meglévő *_NOTIFY_URL=http://telegram:5270 sorok és a\n# Meta / Viber konzolon regisztrált webhook-címek változatlanul működnek.\n\nservices:\n  bridge:\n    image: fulopjozsef86/quorum-bridge:0.1.2\n    container_name: quorum-bridge\n    env_file:\n      - ../../.env\n    environment:\n      - TZ=Europe/Budapest\n      - ORCHESTRATOR_URL=http://orchestrator:8000\n      - BRIDGES=${BRIDGES:-}\n      - BRIDGE_PORT=5280\n      - WHISPER_URL=${WHISPER_URL:-http://orchestrator:8000}\n      - PIPER_URL=${PIPER_URL:-http://orchestrator:8000}\n      - VOICE_REPLY_ALWAYS=${VOICE_REPLY_ALWAYS:-false}\n    ports:\n      # bejövő webhookok (WhatsApp, Viber): a régi portok, publikus HTTPS mögött\n      - "${WA_PORT:-5273}:${WA_PORT:-5273}"\n      - "${VIBER_NOTIFY_PORT:-5277}:${VIBER_NOTIFY_PORT:-5277}"\n      # Teams (101f): a Bot Service hívja, reverse proxy mögött: https://<cím>/teams/messages → :5278/messages\n      - "${TEAMS_PORT:-5278}:${TEAMS_PORT:-5278}"\n    networks:\n      quorum-net:\n        aliases: [telegram, discord, matrix, irc, whatsapp, slack, signal, viber]\n    restart: unless-stopped\n    # 101c: az orchestratorral mindig fut (a csatornákat a GUI kapcsolja); a régi\n    # bridge-profilok is elindítják (szatellit gép, régi .env)\n    profiles: [orchestrator, bridge, telegram, discord, matrix, irc, whatsapp, slack, signal, viber, googlechat, teams]\n\n  # Signal: a signal-cli REST API mellékkonténer (QR-párosítás), adatai változatlan helyen\n  signal-cli:\n    image: bbernhard/signal-cli-rest-api:latest\n    container_name: quorum-signal-cli\n    environment:\n      - MODE=normal\n    volumes:\n      - ../../data/signal-cli:/home/.local/share/signal-cli\n    networks:\n      - quorum-net\n    restart: unless-stopped\n    profiles:\n      - signal\n\nnetworks:\n  quorum-net:\n    external: true\n',
+    'bridges/bridge/compose.yml': '# Bridge (101b. fázis): az összes chat-bridge egy konténerben (Telegram, Slack, Discord, …).\n# A mic külön marad (bridges/mic).\n#\n# Melyik adapter fusson (101c): a GUI Beállítások → Csatornák fülén bekapcsoltak (az\n# orchestrator adja, a titkokkal együtt, a service tokennel). Amíg ott nincs beállítás,\n# a régi mód él: a BRIDGES env, ennek hiányában a COMPOSE_PROFILES bridge-profiljai.\n# Egy adapter, amelynek hiányzik a tokenje, nem indul el, a /health kiírja, mi hiányzik.\n#\n# A régi bridge-konténerek nevei (telegram, discord, …) aliasként és a régi portjaik\n# (5270–5277) is élnek, így a meglévő *_NOTIFY_URL=http://telegram:5270 sorok és a\n# Meta / Viber konzolon regisztrált webhook-címek változatlanul működnek.\n\nservices:\n  bridge:\n    image: fulopjozsef86/quorum-bridge:0.1.3\n    container_name: quorum-bridge\n    env_file:\n      - ../../.env\n    environment:\n      - TZ=Europe/Budapest\n      - ORCHESTRATOR_URL=http://orchestrator:8000\n      - BRIDGES=${BRIDGES:-}\n      - BRIDGE_PORT=5280\n      - WHISPER_URL=${WHISPER_URL:-http://orchestrator:8000}\n      - PIPER_URL=${PIPER_URL:-http://orchestrator:8000}\n      - VOICE_REPLY_ALWAYS=${VOICE_REPLY_ALWAYS:-false}\n    ports:\n      # bejövő webhookok (WhatsApp, Viber): a régi portok, publikus HTTPS mögött\n      - "${WA_PORT:-5273}:${WA_PORT:-5273}"\n      - "${VIBER_NOTIFY_PORT:-5277}:${VIBER_NOTIFY_PORT:-5277}"\n      # Teams (101f): a Bot Service hívja, reverse proxy mögött: https://<cím>/teams/messages → :5278/messages\n      - "${TEAMS_PORT:-5278}:${TEAMS_PORT:-5278}"\n    networks:\n      quorum-net:\n        aliases: [telegram, discord, matrix, irc, whatsapp, slack, signal, viber]\n    restart: unless-stopped\n    # 101c: az orchestratorral mindig fut (a csatornákat a GUI kapcsolja); a régi\n    # bridge-profilok is elindítják (szatellit gép, régi .env)\n    profiles: [orchestrator, bridge, telegram, discord, matrix, irc, whatsapp, slack, signal, viber, googlechat, teams]\n\n  # Signal: a signal-cli REST API mellékkonténer (QR-párosítás), adatai változatlan helyen\n  signal-cli:\n    image: bbernhard/signal-cli-rest-api:latest\n    container_name: quorum-signal-cli\n    environment:\n      - MODE=normal\n    volumes:\n      - ../../data/signal-cli:/home/.local/share/signal-cli\n    networks:\n      - quorum-net\n    restart: unless-stopped\n    profiles:\n      - signal\n\nnetworks:\n  quorum-net:\n    external: true\n',
     'mcps/home-assistant/compose.yml': 'services:\n  home-assistant-mcp:\n    image: fulopjozsef86/quorum-home-assistant-mcp:0.1.2\n    container_name: quorum-home-assistant-mcp\n    profiles: [ha]\n    env_file: ../../.env\n    environment:\n      - HA_URL\n      - HA_TOKEN\n    ports:\n      - "127.0.0.1:${HA_MCP_PORT:-4320}:4320"\n    networks:\n      - quorum-net\n    restart: unless-stopped\n\nnetworks:\n  quorum-net:\n    name: quorum-net\n    external: true\n',
     'bridges/mic/compose.yml': '# Mic stack\n# openWakeWord ébresztőszó + Wyoming Whisper STT + Wyoming Piper TTS\n#\n# Indítás:\n#   docker compose --profile mic up -d --build mic\n#\n# A Whisper large-v3-turbo modell (~1.6 GB) és a Piper-hang (.env: WHISPER_LANGUAGE, PIPER_VOICE) az első\n# indításkor töltődik le a ../../data/wyoming/ könyvtárba.\n#\n# ── Platform-specifikus audio beállítások ───────────────────────────────────────\n#\n# LINUX (ez az alapértelmezett konfiguráció)\n#   A mic service PulseAudio Unix socket-en keresztül ér el hangot.\n#   Feltétel: PulseAudio fut a host-on és a /run/user/1000/pulse socket elérhető.\n#   Ha más UID-dal futtatsz (nem 1000), írd át a PULSE_SERVER/PULSE_COOKIE UID-ját:\n#     /run/user (rslave), PULSE_SERVER=unix:/run/user/<UID>/pulse/native\n#\n# MACOS / WINDOWS\n#   Docker Desktop nem adja át az audio eszközöket, PulseAudio TCP mód kell,\n#   anonim auth-tal (cookie mount NEM kell). Az install.py telepítéskor\n#   automatikusan a TCP-s compose-t írja ki, és macOS-en a PulseAudio-t is\n#   beállítja (Homebrew esetén). Kézi beállítás:\n#\n#   macOS:\n#     brew install pulseaudio\n#     echo \'load-module module-native-protocol-tcp auth-anonymous=1 listen=127.0.0.1\' >> "$(brew --prefix)/etc/pulse/default.pa"\n#     brew services restart pulseaudio\n#\n#   Windows (natív PulseAudio, ajánlott):\n#     Telepítsd: https://pgaskin.net/pulseaudio-win32/  (szolgáltatásként fut)\n#     default.pa-ba: load-module module-native-protocol-tcp auth-anonymous=1\n#     Tűzfal 4713/TCP: az install.py létrehozza a szabályt (admin jog esetén).\n#\n#   Windows (WSL2 alternatíva):\n#     sudo apt install pulseaudio\n#     default.pa-ba: load-module module-native-protocol-tcp auth-anonymous=1\n#     pulseaudio --start   (és a compose-t WSL-en belülről futtasd)\n#\n#   Kézi átalakításnál a mic service-ből: töröld a privileged, devices,\n#   group_add sorokat és a pulse/machine-id mountokat, a PULSE_* env-eket\n#   cseréld erre: PULSE_SERVER=tcp:host.docker.internal:4713\n\nservices:\n  whisper:\n    image: rhasspy/wyoming-whisper:latest\n    container_name: quorum-whisper\n    command: --model ${WHISPER_MODEL:-large-v3-turbo} --language ${WHISPER_LANGUAGE:-hu} --device ${WHISPER_DEVICE:-cpu}\n    # command: --model /data/whisper-base-hungarian-soup-ct2 --language hu --device cpu\n    environment:\n      - TZ=Europe/Budapest\n    volumes:\n      - ../../data/wyoming:/data\n    networks:\n      - quorum-net\n    restart: unless-stopped\n    # `mic` → saját mikrofon-stack; `stt-tts` → orchestrator/GUI voice út\n    # (a Wyoming Whisper/Piper ekkor is elindul, a HTTP wrapper nélkül).\n    profiles:\n      - mic\n      - stt-tts\n\n  piper:\n    image: rhasspy/wyoming-piper:latest\n    container_name: quorum-piper\n    # --update-voices: the newest voice catalogue (bg, et, lt, ja, ko voices are newer\n    # than the list bundled in the image); the voice itself is PIPER_VOICE in .env\n    command: --voice ${PIPER_VOICE:-hu_HU-anna-medium} --update-voices\n    environment:\n      - TZ=Europe/Budapest\n    volumes:\n      - ../../data/wyoming:/data\n    networks:\n      - quorum-net\n    restart: unless-stopped\n    # `mic` → saját mikrofon-stack; `stt-tts` → orchestrator/GUI voice út\n    # (a Wyoming Whisper/Piper ekkor is elindul, a HTTP wrapper nélkül).\n    profiles:\n      - mic\n      - stt-tts\n\n  mic:\n    image: fulopjozsef86/quorum-mic:0.6.7\n    container_name: quorum-mic\n    # Linux: privileged + /dev/snd szükséges a sounddevice-hoz.\n    # macOS / Windows: töröld ezt a két sort, és a devices / group_add blokkot is.\n    privileged: true\n    env_file:\n      - ../../.env\n    environment:\n      - TZ=Europe/Budapest\n      - ORCHESTRATOR_URL=http://orchestrator:8000\n      - WHISPER_HOST=whisper\n      - PIPER_HOST=piper\n      - AGENT=mic_assistant\n      - THREAD_ID=mic-default\n      # Linux: PulseAudio Unix socket.\n      # macOS / Windows: cseréld le az alábbira:\n      #   PULSE_SERVER=tcp:host.docker.internal:4713\n      #   PULSE_COOKIE=/root/.config/pulse/cookie\n      - PULSE_SERVER=unix:/run/user/1000/pulse/native\n      - PULSE_COOKIE=/run/user/1000/pulse/cookie\n      - REQUEST_TIMEOUT=${MIC_REQUEST_TIMEOUT:-600}\n      # Phase 91: unread agent messages (outbox) polling interval in seconds while idle; 0 = off\n      - MIC_OUTBOX_POLL_S=${MIC_OUTBOX_POLL_S:-15}\n    # Linux: ALSA audio eszköz átadása.\n    # macOS / Windows: töröld ezt a blokkot.\n    devices:\n      - /dev/snd:/dev/snd\n    # Linux: audio csoport tagság az ALSA-hoz.\n    # macOS / Windows: töröld ezt a blokkot.\n    group_add:\n      - audio\n    volumes:\n      # Linux: PulseAudio socket és machine-id.\n      # macOS / Windows: cseréld le:\n      #   - ~/.config/pulse/cookie:/root/.config/pulse/cookie:ro\n      # The whole /run/user with rslave propagation: at boot the container may start\n      # before the desktop login creates /run/user/<UID> (a tmpfs). A direct bind of\n      # .../pulse would then stay an empty directory and give no sound until restart.\n      - type: bind\n        source: /run/user\n        target: /run/user\n        read_only: true\n        bind:\n          propagation: rslave\n      - /etc/machine-id:/etc/machine-id:ro\n    depends_on:\n      - whisper\n      - piper\n    networks:\n      - quorum-net\n    restart: unless-stopped\n    profiles:\n      - mic\n\nnetworks:\n  quorum-net:\n    external: true\n',
-    'gui/compose.yml': 'services:\n  gui:\n    image: fulopjozsef86/quorum-gui:0.21.4\n    container_name: quorum-gui\n    profiles: [gui]\n    ports:\n      - "${GUI_PORT:-3000}:80"\n    restart: unless-stopped\n    networks:\n      - quorum-net\n\nnetworks:\n  quorum-net:\n    external: true\n',
+    'gui/compose.yml': 'services:\n  gui:\n    image: fulopjozsef86/quorum-gui:0.21.5\n    container_name: quorum-gui\n    profiles: [gui]\n    ports:\n      - "${GUI_PORT:-3000}:80"\n    restart: unless-stopped\n    networks:\n      - quorum-net\n\nnetworks:\n  quorum-net:\n    external: true\n',
     'mcps/manager/compose.yml': 'services:\n  mcp-manager:\n    image: fulopjozsef86/quorum-mcp-manager:0.1.0\n    container_name: quorum-mcp-manager\n    ports:\n      - "127.0.0.1:${MCP_MANAGER_PORT:-4400}:4400"\n    volumes:\n      - ../../data/mcp-manager:/app/data\n    env_file:\n      - ../../.env\n    environment:\n      - PORT=4400\n      - DATA_PATH=/app/data/mcps.json\n      - NODE_PATH=/app/data/node_modules\n      - NPM_CONFIG_CACHE=/app/data/npm_cache\n      - NPM_CONFIG_PREFIX=/app/data\n      - MANAGER_BRIDGE_URL=http://mcp-manager:4400\n    extra_hosts:\n      - "host.docker.internal:host-gateway"\n    networks:\n      quorum-net:\n        aliases:\n          - mcp-manager\n    restart: unless-stopped\n    healthcheck:\n      test: ["CMD", "curl", "-f", "http://localhost:4400/health"]\n      interval: 30s\n      timeout: 10s\n      retries: 5\n      start_period: 60s\n    profiles:\n      - mcp-manager\n\n  # Generic TCP proxy: makes host 127.0.0.1-only services reachable inside Docker\n  # via host.docker.internal:<LISTEN_PORT>. Add more FORWARD_* entries as needed.\n  # Current forwards:\n  #   41186 → 127.0.0.1:41185  (Joplin Desktop Web Clipper)\n  localhost-proxy:\n    image: alpine/socat\n    container_name: quorum-localhost-proxy\n    network_mode: host\n    entrypoint: ["/bin/sh", "-c"]\n    command:\n      - |\n        socat TCP-LISTEN:41186,bind=0.0.0.0,reuseaddr,fork TCP4:127.0.0.1:41185 &\n        wait\n    restart: unless-stopped\n    profiles:\n      - mcp-manager\n\nnetworks:\n  quorum-net:\n    external: true\n',
     'mcps/playwright/compose.yml': 'services:\n  playwright:\n    image: mcr.microsoft.com/playwright/mcp\n    container_name: quorum-playwright\n    restart: unless-stopped\n    pull_policy: always\n    ports:\n      - "127.0.0.1:${PLAYWRIGHT_PORT:-8931}:8931"\n    stdin_open: true\n    init: true\n    shm_size: \'2gb\'\n    environment:\n      - NODE_ENV=production\n      - PLAYWRIGHT_BROWSERS_PATH=/ms-playwright\n      - XDG_CONFIG_HOME=/tmp/.config\n      - XDG_CACHE_HOME=/tmp/.cache\n      - XDG_RUNTIME_DIR=/tmp/.runtime\n      - TMPDIR=/tmp\n    extra_hosts:\n      - "host.docker.internal:host-gateway"\n    entrypoint: ["/bin/sh", "-c"]\n    command:\n      - |\n        # Install the browser with the image\'s OWN CLI (the same /app/cli.js that\n        # serves). `npx @playwright/mcp` fetched the newest npm release instead,\n        # whose browser revision drifted from the image\'s (e.g. 1247 vs 1246 ->\n        # "chrome-for-testing is not installed") whenever either side updated.\n        # Idempotent: an already installed matching revision is skipped.\n        echo "[playwright-mcp] Ensuring the image\'s own browser revision is installed..."\n        node /app/cli.js install-browser chromium\n        # Each MCP session has its own browser context; QuorumAI keeps one session per\n        # conversation (orchestrator/mcp_sessions.py), so agents do not collide.\n        # --isolated: an in-memory profile per session; with the default persistent\n        # profile a second open session failed ("Browser is already in use").\n        # --snapshot-mode none: the automatic snapshot after\n        # navigate/click is only written to a file (an agent cannot read the link); agents\n        # call browser_snapshot explicitly, which returns the page inline.\n        # Phase 93: screen recordings go to the shared workspace (hyperframes and the\n        # orchestrator see it as /app/workspace/video/screencasts). The container runs\n        # as `node` (uid 1000); the installer creates the directory as the host user.\n        [ -w /videos ] || echo "[playwright-mcp] WARNING: /videos is not writable for $$(id -un); screen recordings will fail (chown 1000 data/workspace/video/screencasts)"\n        exec node /app/cli.js \\\n          --headless \\\n          --browser chromium \\\n          --allowed-origins "*" \\\n          --allowed-hosts "*" \\\n          --no-sandbox \\\n          --port 8931 \\\n          --host 0.0.0.0 \\\n          --caps devtools \\\n          --output-dir /videos \\\n          --snapshot-mode none \\\n          --isolated\n    volumes:\n      - ../../data/playwright/browsers:/ms-playwright\n      - ../../data/playwright/tmp:/tmp\n      - ../../data/workspace/video/screencasts:/videos\n    networks:\n      quorum-net:\n        aliases:\n          - playwright\n    profiles:\n      - playwright\n    healthcheck:\n      test: ["CMD-SHELL", "node -e \\"require(\'http\').get(\'http://localhost:8931/mcp/\',r=>process.exit(r.statusCode<500?0:1)).on(\'error\',()=>process.exit(1))\\""]\n      interval: 30s\n      timeout: 10s\n      retries: 5\n      start_period: 120s\n\nnetworks:\n  quorum-net:\n    external: true\n',
     'mcps/joplin/compose.yml': '# Joplin MCP, FastMCP szerver, Streamable HTTP transport, port 4330.\n# Az orchestrator a network alias-on éri el: http://joplin-mcp:4330/mcp/\n# Előfeltétel: quorum-net external network + localhost-proxy (socat, mcp-manager profile).\n# A Joplin Desktop Web Clipper API a host-on fut, a socat proxy-n keresztül érhető el:\n#   host.docker.internal:41186 → 127.0.0.1:41185\n\nservices:\n  joplin-mcp:\n    image: fulopjozsef86/quorum-joplin-mcp:0.1.2\n    container_name: quorum-joplin-mcp\n    env_file: ../../.env\n    environment:\n      MCP_HOST: "0.0.0.0"\n      MCP_PORT: "4330"\n      TZ: "Europe/Budapest"\n    ports:\n      - "127.0.0.1:${JOPLIN_MCP_PORT:-4330}:4330"\n    extra_hosts:\n      - "host.docker.internal:host-gateway"\n    networks:\n      quorum-net:\n        aliases:\n          - joplin-mcp\n    restart: unless-stopped\n    healthcheck:\n      test: ["CMD-SHELL", "curl -s -o /dev/null -w \'%{http_code}\' http://localhost:4330/mcp/ | grep -qE \'^[234]\'"]\n      interval: 30s\n      timeout: 10s\n      retries: 3\n    profiles:\n      - joplin\n\nnetworks:\n  quorum-net:\n    external: true\n',
@@ -6936,6 +7035,16 @@ LICENSE_SERVER_URL = "https://license.quorumai.eu"
 LICENSE_PORTAL_URL = LICENSE_SERVER_URL + "/portal"
 TERMS_URL = "https://quorumai.eu/aszf"
 PRIVACY_URL = "https://quorumai.eu/adatkezeles"
+SUPPORT_EMAIL = "support@quorumai.eu"
+# 409 `reason` -> text; "license" and "trial_active" mean: copy the key from the portal.
+# A missing or unknown reason gets the same general text.
+_USED_REASON_TEXT = {
+    "license": "trial_already_used",
+    "trial_active": "trial_already_used",
+    "license_expired": "trial_license_expired",
+    "trial_expired": "trial_expired_buy",
+    "revoked": "trial_key_revoked",
+}
 # --trial-confirm stores the key here when the install has no .env yet; the next
 # install run reads it (after QUORUM_LICENSE_KEY and an existing .env) and deletes it.
 LICENSE_KEY_FILE = ".quorum_license_key"
@@ -7025,9 +7134,16 @@ def _menu_choice(s: Dict[str, str], question: str, opts_key: str, default: int =
     return run_menu(t(s, question), opts, default)
 
 
+def _used_reason(body: Dict[str, object]) -> str:
+    """The 409 `reason` when it is a known one, else "" (older or newer server)."""
+    reason = body.get("reason")
+    return reason if isinstance(reason, str) and reason in _USED_REASON_TEXT else ""
+
+
 def _trial_error_text(s: Dict[str, str], status: int, body: Dict[str, object]) -> str:
     if status == 409:
-        return t(s, "trial_already_used", url=LICENSE_PORTAL_URL)
+        return t(s, _USED_REASON_TEXT.get(_used_reason(body), "trial_already_used"),
+                 url=LICENSE_PORTAL_URL, support=SUPPORT_EMAIL)
     if status == 429:
         minutes = max(1, -(-int(body.get("_retry_after", 600)) // 60))
         return t(s, "trial_throttled", minutes=str(minutes), url=LICENSE_PORTAL_URL)
@@ -7179,7 +7295,14 @@ def _cli_error(status: int, body: Dict[str, object]) -> Tuple[Dict[str, object],
     if status == 410:
         return {"status": "error", "error": "code_expired"}, 2
     if status == 409:
-        return {"status": "error", "error": "trial_already_used", "portal_url": LICENSE_PORTAL_URL}, 3
+        used: Dict[str, object] = {"status": "error", "error": "trial_already_used",
+                                   "portal_url": LICENSE_PORTAL_URL}
+        reason = _used_reason(body)
+        if reason:
+            used["reason"] = reason
+        if reason == "revoked":
+            used["support_email"] = SUPPORT_EMAIL
+        return used, 3
     if status == 429:
         return {"status": "error", "error": "throttled", "retry_after_s": int(body.get("_retry_after", 600))}, 4
     out: Dict[str, object] = {"status": "error", "error": "network", "portal_url": LICENSE_PORTAL_URL}
